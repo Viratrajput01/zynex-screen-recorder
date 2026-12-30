@@ -892,7 +892,7 @@ static void recording_settings(int fd,const char *encoded) {
   pthread_mutex_lock(&live.lock); storage_load();
   if (encoded) {
     if (live.rec || live.rec_pending) { code=409; message="Stop recording before changing its destination"; }
-    else if (storage_prepare(path,1)) { code=400; message="Destination unavailable; check the mount and directory"; }
+    else if (storage_prepare(path,1)) { code=400; static char reason[32]; snprintf(reason,sizeof reason,"error %d",errno); message=reason; }
     else if (storage_save(path)) { code=500; message="Unable to save the recording directory"; }
     else if (strcmp(REC_DIR,path)) {
       strcpy(REC_DIR,path); live.rec_name[0]=0; live.rec_frames=live.rec_bytes=0;

@@ -480,23 +480,33 @@ static void refresh(uint16_t port) {
     qsort(recs, nrec, sizeof *recs, newest);
   }
 }
-/* Internal storage first, then each connected USB drive. */
-static int next_location(uint16_t port) {
-  int cur = -1;
-  if (!strncmp(where, "/mnt/usb", 8)) cur = where[8] - '0';
-  for (int i = cur + 1; i <= 8; i++) {
-    char path[64], req[128], resp[512];
-    if (i == 8) snprintf(path, sizeof path, "/data/pbs/recordings");
-    else {
-      snprintf(path, sizeof path, "/mnt/usb%d/Zynex", i);
-    }
-    snprintf(req, sizeof req, "/recording/settings?path=%s", path);
-    if (!http_request(port, "POST", req, resp, sizeof resp)) {
-      refresh(port);
-      if (!strcmp(where, path)) return 0;
+static int set_location(uint16_t port, const char *path, char *why_not, size_t cap) {
+  char req[128], resp[512];
+  snprintf(req, sizeof req, "/recording/settings?path=%s", path);
+  int rc = http_request(port, "POST", req, resp, sizeof resp);
+  if (rc && why_not && !why_not[0]) json_get_str(resp, "message", why_not, cap);
+  if (rc) return -1;
+  refresh(port);
+  return strcmp(where, path) ? -1 : 0;
+}
+/* Internal storage first, then each USB drive that accepts files. */
+static void next_location(uint16_t port, char *msg, size_t cap) {
+  int cur = !strncmp(where, "/mnt/usb", 8) ? where[8] - '0' : -1;
+  char why_not[48] = "";
+  for (int i = cur + 1; i < 8; i++) {
+    char folder[32], root[16];
+    snprintf(root, sizeof root, "/mnt/usb%d", i);
+    snprintf(folder, sizeof folder, "%s/Zynex", root);
+    /* usb0 is where a single drive normally appears, so keep its reason. */
+    if (!set_location(port, folder, i ? NULL : why_not, sizeof why_not) ||
+        !set_location(port, root, NULL, 0)) {
+      snprintf(msg, cap, "Now saving to USB drive %d.", i);
+      return;
     }
   }
-  return -1;
+  if (set_location(port, "/data/pbs/recordings", NULL, 0)) snprintf(msg, cap, "Couldn't change location.");
+  else if (cur >= 0) snprintf(msg, cap, "Now saving to internal storage.");
+  else snprintf(msg, cap, "No USB drive found (%s). Use exFAT or FAT32.", why_not[0] ? why_not : "no reply");
 }
 static void text_c(uint32_t *fb, const xmb_fonts_t *f, int id, float cx, float y, uint32_t col, const char *s) {
   xmb_draw_text(fb, f, id, cx - xmb_measure_text(f, id, s) / 2, y, col, s, 1800);
@@ -721,8 +731,7 @@ int main(void) {
       }
       if (p & ORBIS_PAD_BUTTON_TRIANGLE) {
         if (recording) snprintf(msg, sizeof msg, "Stop recording first.");
-        else if (next_location(port)) snprintf(msg, sizeof msg, "Couldn't change location.");
-        else snprintf(msg, sizeof msg, "Location changed.");
+        else next_location(port, msg, sizeof msg);
         msg_until = now + 4000; sel = 0;
       }
       if ((p & ORBIS_PAD_BUTTON_SQUARE) && sel > 0 && sel <= nrec) {

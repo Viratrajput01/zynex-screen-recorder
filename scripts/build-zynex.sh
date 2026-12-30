@@ -16,7 +16,7 @@ mkdir -p $ROOT/build/out $ROOT/build/stage/sce_sys/about $ROOT/build/stage/sce_m
       CC="$PS4_PAYLOAD_SDK/bin/orbis-clang" AR="$AR_BIN" BEARSSL_DIR=$ROOT/third_party/bearssl \
         bash $ROOT/scripts/build-bearssl.sh $ROOT/build/out/libbearssl-ps4.a $ROOT/build/out/bearssl-ps4-obj
       VO_AACENC_LIB=$VOAAC/libvo-aacenc.a BEARSSL_LIB=$ROOT/build/out/libbearssl-ps4.a \
-        ORBISCAST_VERSION=01.06 bash $ROOT/scripts/.build-ps4.local.sh $ROOT/build/generated/include $ROOT/build/out/orbiscast-daemon.elf
+        ORBISCAST_VERSION=01.07 bash $ROOT/scripts/.build-ps4.local.sh $ROOT/build/generated/include $ROOT/build/out/orbiscast-daemon.elf
       OBJDUMP=$(command -v llvm-objdump || command -v objdump || echo $PS4_PAYLOAD_SDK/bin/llvm-objdump)
       $OBJDUMP -d --disassemble-symbols=__kernel_init $ROOT/build/out/orbiscast-daemon.elf > /tmp/kinit.dis
       for fw in 0x13520000 0x14000000 0x14020000 0x14040000; do
@@ -40,7 +40,7 @@ mkdir -p $ROOT/build/out $ROOT/build/stage/sce_sys/about $ROOT/build/stage/sce_m
 
       echo "=== [3/4] Building OrbisCast .pkg (PS4) ==="
       clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -Wall -Wextra \
-        -DORBISCAST_VERSION=\"01.06\" \
+        -DORBISCAST_VERSION=\"01.07\" \
         -DORBISCAST_GOOGLE_CLIENT_ID=\"\" \
         -DORBISCAST_GOOGLE_CLIENT_SECRET=\"\" \
         -isysroot $TC -isystem $TC/include \
@@ -54,7 +54,7 @@ mkdir -p $ROOT/build/out $ROOT/build/stage/sce_sys/about $ROOT/build/stage/sce_m
       PKGT=$TC/bin/linux/PkgTool.Core
       $PKGT sfo_new $ROOT/build/stage/sce_sys/param.sfo
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
-      $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value 01.06
+      $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value 01.07
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value gd
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value IV0000-ZYNX00001_00-ZYNEXRECORDER000
@@ -62,7 +62,7 @@ mkdir -p $ROOT/build/out $ROOT/build/stage/sce_sys/about $ROOT/build/stage/sce_m
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value Zynex
       $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value ZYNX00001
-      $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value 01.06
+      $PKGT sfo_setentry $ROOT/build/stage/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value 01.07
 
       cp $ROOT/assets/icon0.png $ROOT/build/stage/sce_sys/icon0.png
       cp $ROOT/assets/yt.raw $ROOT/build/stage/yt.raw
@@ -83,6 +83,6 @@ mkdir -p $ROOT/build/out $ROOT/build/stage/sce_sys/about $ROOT/build/stage/sce_m
       $TC/bin/linux/create-gp4 -out $ROOT/build/stage/pkg.gp4 --content-id=IV0000-ZYNX00001_00-ZYNEXRECORDER000 \
         --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/pic1.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx orbiscast-daemon.elf orbiscast_audio_tap.prx oc_font_reg.ttf oc_font_sb.ttf oc_index.html oc_app.html oc_overlay.html oc_oauth.js logo.raw yt.raw"
       (cd $ROOT/build/stage && $PKGT pkg_build $ROOT/build/stage/pkg.gp4 $ROOT/build/out)
-      mv $ROOT/build/out/IV0000-ZYNX00001_00-ZYNEXRECORDER000.pkg $ROOT/build/out/Zynex-Screen-Recorder-v01.06.pkg
-      $PKGT pkg_validate $ROOT/build/out/Zynex-Screen-Recorder-v01.06.pkg
+      mv $ROOT/build/out/IV0000-ZYNX00001_00-ZYNEXRECORDER000.pkg $ROOT/build/out/Zynex-Screen-Recorder-v01.07.pkg
+      $PKGT pkg_validate $ROOT/build/out/Zynex-Screen-Recorder-v01.07.pkg
 

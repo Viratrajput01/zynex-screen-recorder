@@ -2,6 +2,8 @@
 <h1 align="center">Zynex Screen Recorder</h1>
 <p align="center">A screen recorder for PS4 consoles running GoldHEN · YouTube: @tech_zynex</p>
 
+![Zynex interface](screenshot.jpg)
+
 ## Features
 - One-button recording to MP4 (H.264 video, AAC sound)
 - Records all sound: games, system apps and home screen

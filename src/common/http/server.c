@@ -462,6 +462,7 @@ static char why[64];
 static void set_why(const char *step) { snprintf(why, sizeof why, "%s (error %d)", step, errno); }
 static int recording_on; /* read by the audio encoder without live.lock */
 int pbs_recording_active(void) { return __atomic_load_n(&recording_on, __ATOMIC_RELAXED); }
+#include "common/http/system_sound.h"
 /* Record stream metadata alongside the Annex B file, so a preview does not
  * borrow dimensions or timing from an unrelated current live profile. */
 static void close_recording(void) {
@@ -854,14 +855,14 @@ static void configuration(int fd) {
   if (n > 0 && (size_t)n < sizeof body) reply(fd, "application/json", body, (size_t)n);
 }
 static void status(int fd) {
-  char body[900];
+  char body[980];
   pthread_mutex_lock(&live.lock);
   double seconds = (milliseconds() - live.started) / 1000.0;
-  int n = snprintf(body, sizeof body, "{\"backend\":\"h264\",\"width\":%d,\"height\":%d,\"frames\":%llu,\"bytes\":%llu,\"fps\":%.1f,\"kbps\":%.1f,\"clients\":%d,\"recording\":%s,\"recording_name\":\"%s\",\"recording_frames\":%llu,\"recording_bytes\":%llu,\"recording_seconds\":%.1f,\"recording_error\":%s,\"why\":\"%s\",\"sound\":%s,\"audio_chunks\":%llu,\"audio_bytes\":%llu,\"audio_kbps\":%.1f,\"audio_codec\":\"%s\"}",
+  int n = snprintf(body, sizeof body, "{\"backend\":\"h264\",\"width\":%d,\"height\":%d,\"frames\":%llu,\"bytes\":%llu,\"fps\":%.1f,\"kbps\":%.1f,\"clients\":%d,\"recording\":%s,\"recording_name\":\"%s\",\"recording_frames\":%llu,\"recording_bytes\":%llu,\"recording_seconds\":%.1f,\"recording_error\":%s,\"why\":\"%s\",\"sound\":%s,\"system_sound\":%s,\"audio_chunks\":%llu,\"audio_bytes\":%llu,\"audio_kbps\":%.1f,\"audio_codec\":\"%s\"}",
       live.width, live.height, (unsigned long long)live.seq, (unsigned long long)live.bytes, seconds > 0 ? live.seq/seconds : 0,
       seconds > 0 ? live.bytes*8/seconds/1000 : 0, live.clients, live.rec || live.rec_pending ? "true" : "false", live.rec_name,
       (unsigned long long)live.rec_frames, (unsigned long long)live.rec_bytes,
-      live.fps > 0 ? (double)live.rec_frames/live.fps : 0, live.rec_error ? "true" : "false", why, live.mp4.a.n > 1 ? "true" : "false",
+      live.fps > 0 ? (double)live.rec_frames/live.fps : 0, live.rec_error ? "true" : "false", why, live.mp4.a.n > 1 ? "true" : "false", zynex_system_sound_active() ? "true" : "false",
       (unsigned long long)live.audio_chunks, (unsigned long long)live.audio_bytes,
       live.audio_started ? (double)live.audio_bytes * 8 / ((milliseconds() - live.audio_started) / 1000.0) / 1000 : 0,
       live.audio_codec[0] ? live.audio_codec : "pcm_f32le");
@@ -1212,6 +1213,7 @@ static void *client_thread(void *arg) {
     }
     if (!live.rec && !live.rec_pending) {
       orbiscast_audio_udp_start(ORBISCAST_AUDIO_UDP_PORT);
+      system_sound_start();
       live.rec_pending = 1; live.key_request = 1; live.rec_error = 0;
       live.rec_frames = live.rec_bytes = 0;
     }

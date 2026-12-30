@@ -453,7 +453,7 @@ typedef struct { char name[96]; unsigned long long bytes; int active; } rec_t;
 static rec_t recs[MAX_REC]; static int nrec;
 static char where[256];
 static char why[64];
-static int sound;
+static int sound, system_sound;
 static int recording; static unsigned long long rec_secs; static int rec_err;
 
 static int newest(const void *a, const void *b) { return strcmp(((const rec_t *)b)->name, ((const rec_t *)a)->name); }
@@ -465,6 +465,7 @@ static void refresh(uint16_t port) {
     rec_err = json_get_bool(buf, "recording_error", 0);
     json_get_str(buf, "why", why, sizeof why);
     sound = json_get_bool(buf, "sound", 0);
+    system_sound = json_get_bool(buf, "system_sound", 0);
   }
   if (!http_request(port, "GET", "/recording/settings", buf, sizeof buf)) json_get_str(buf, "directory", where, sizeof where);
   if (!http_request(port, "GET", "/recordings", buf, sizeof buf)) {
@@ -490,7 +491,7 @@ static int next_location(uint16_t port) {
       snprintf(path, sizeof path, "/mnt/usb%d/Zynex", i);
     }
     snprintf(req, sizeof req, "/recording/settings?path=%s", path);
-    if (!http_request(port, "DELETE", req, resp, sizeof resp)) {
+    if (!http_request(port, "POST", req, resp, sizeof resp)) {
       refresh(port);
       if (!strcmp(where, path)) return 0;
     }
@@ -552,7 +553,7 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, int sel, int top, const cha
   } else xmb_aa_ring(fb, 545, 667, 18, 7, red);
   if (recording) {
     char t[64]; snprintf(t, sizeof t, "%02llu:%02llu:%02llu   %s", rec_secs / 3600, rec_secs / 60 % 60,
-                         rec_secs % 60, sound ? "Game sound: on" : "No game sound yet");
+                         rec_secs % 60, system_sound ? "System sound: on" : sound ? "Game sound: on" : "No sound yet");
     text_c(fb, f, XMB_FONT_SB_28, 475, 800, white, t);
   }
   xmb_aa_rrect(fb, 130, 845, 690, 2, 1, line, 0, 0);

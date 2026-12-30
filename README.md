@@ -3,12 +3,13 @@
 <p align="center">A screen recorder for PS4 consoles running GoldHEN · YouTube: @tech_zynex</p>
 
 ## Features
-- One-button recording to MP4 (H.264 video, AAC game sound)
+- One-button recording to MP4 (H.264 video, AAC sound)
+- Records all sound: games, system apps and home screen
 - Recordings list and delete
 - Save to internal storage or USB
 - In-game shortcut: L1 + R1 + L3
 
-> Recording and in-game sound are confirmed working on the developer’s PS4 (v01.03).
+> **Records everything:** in-game sound, system apps and home screen (theme music and menu clicks). Confirmed on the developer’s PS4.
 
 ## Install
 1. Install the `.pkg` from Releases with GoldHEN's Package Installer.
@@ -17,13 +18,10 @@
 
 Restart the PS4 when updating. Stop recording before powering off.
 
-## Limits
-Only game sound is recorded, not home screen or system app sound.
-
 ## Build
 See `scripts/build-zynex.sh`.
 
 ## Credits and licence
-Zynex Screen Recorder is a modified version of [OrbisCast](https://github.com/thedavidweng/orbiscast) by its authors, changed in December 2026: MP4 output with sound, a new interface and name, and streaming removed from the interface. Thanks also to the projects OrbisCast builds on, including PBS-Payload.
+Zynex Screen Recorder is a modified version of [OrbisCast](https://github.com/thedavidweng/orbiscast) by its authors, changed in December 2026: MP4 output with sound, a new interface and name, and streaming removed from the interface. Thanks also to the projects OrbisCast builds on, including PBS-Payload. The system sound buffer layout comes from [ps4-bt-audio](https://github.com/XB-01/ps4-bt-audio) and [btaudio4](https://github.com/alexutzusoft/btaudio4).
 
 Licensed under GPL-3.0. See `LICENSE`.

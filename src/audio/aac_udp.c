@@ -4,6 +4,7 @@
 #include "../rtmp/rtmp_bridge.h"
 int pbs_recording_active(void);
 void pbs_record_aac(const void *data, size_t length);
+int zynex_system_sound_active(void);
 static int audio_wanted(void) { return ps4_rtmp_bridge_is_active() || pbs_recording_active(); }
 
 #include <arpa/inet.h>
@@ -187,7 +188,7 @@ static void *audio_udp_loop(void *arg) {
     if (n <= 0) {
       continue;
     }
-    feed_s16le_bytes(pkt, (size_t)n);
+    if (!zynex_system_sound_active()) feed_s16le_bytes(pkt, (size_t)n);
   }
   return NULL;
 }

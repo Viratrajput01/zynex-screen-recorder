@@ -1,0 +1,647 @@
+<style>
+:root{--oc-bg:#08090A;--oc-card:#111214;--oc-raised:#1A1B1E;--oc-line:rgba(255,255,255,.08);--oc-line2:rgba(255,255,255,.14);--oc-text:#F7F8F8;--oc-soft:#D0D6E0;--oc-muted:#8A8F98;--oc-faint:#62666D;--oc-live:#EB5757;--oc-ok:#4CB782;--oc-warn:#F2C94C;--oc-ease:cubic-bezier(.23,1,.32,1)}
+body{background:var(--oc-bg)!important;color:var(--oc-text)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
+body>header,body>main>.foot,body>main>h2,.banner{display:none!important}
+body>main{display:none!important}
+#oc,#oc *{box-sizing:border-box}
+#oc{min-height:100vh;font-size:14px;line-height:1.5}
+#oc button,#oc input,#oc select{font:inherit;color:inherit}
+#oc a{color:var(--oc-soft)}#oc a:hover{color:#fff}
+#oc :focus-visible{outline:2px solid #fff;outline-offset:2px}
+#oc .top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:64px;padding:0 32px;background:rgba(8,9,10,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--oc-line)}
+#oc .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+#oc .grow{flex:1}
+#oc .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--oc-raised);color:var(--oc-soft);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#oc .pill i{width:8px;height:8px;border-radius:50%;background:var(--oc-faint)}
+#oc[data-state=live] .pill{background:rgba(235,87,87,.14);color:#FF9B9B}#oc[data-state=live] .pill i{background:var(--oc-live)}
+#oc[data-state=ready] .pill i{background:var(--oc-ok)}
+#oc[data-state=connecting] .pill i,#oc[data-state=standby] .pill i{background:var(--oc-warn)}
+#oc .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--oc-line2);background:var(--oc-raised);color:var(--oc-text);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform 160ms var(--oc-ease),background-color 160ms ease}
+#oc .btn:active{transform:scale(.97)}
+#oc .btn:disabled{opacity:.45;cursor:default;transform:none}
+#oc .btn.primary{background:var(--oc-text);border-color:var(--oc-text);color:var(--oc-bg);font-weight:600}
+#oc .btn.cta{height:40px;min-width:11em;padding:0 20px;border-radius:999px}
+#oc .btn.danger{color:#FF9B9B}
+@media (hover:hover) and (pointer:fine){#oc .btn:not(:disabled):hover{background:#232428}#oc .btn.primary:not(:disabled):hover{background:#fff}}
+#oc .notice{margin:20px 32px 0;padding:12px 16px;border-radius:12px;border:1px solid rgba(242,201,76,.3);background:rgba(242,201,76,.07);color:#F5DC8C}
+#oc .layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;max-width:1440px;margin:0 auto;padding:20px 32px 48px}
+#oc .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+#oc .card{padding:18px;border-radius:16px;background:var(--oc-card);border:1px solid var(--oc-line)}
+#oc .card h3{margin:0;font-size:14px;font-weight:600}
+#oc .row{display:flex;align-items:center;gap:10px}
+#oc .stack{display:flex;flex-direction:column;gap:10px}
+#oc .muted{color:var(--oc-muted)}#oc .small{font-size:13px}
+#oc label.field{display:flex;flex-direction:column;gap:6px;color:var(--oc-muted);font-size:13px}
+#oc input[type=text],#oc input[type=password],#oc select{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--oc-line2);background:var(--oc-bg);color:var(--oc-text);font-size:14px;min-width:0}
+#oc input::placeholder{color:var(--oc-faint)}
+#oc .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#oc .seg button{height:36px;padding:0 6px;border-radius:9px;border:1px solid var(--oc-line2);background:transparent;color:var(--oc-soft);cursor:pointer;font-size:13px}
+#oc .seg button[aria-pressed=true]{background:var(--oc-text);border-color:var(--oc-text);color:var(--oc-bg);font-weight:600}
+#oc .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#oc .stat{padding:14px 16px;border-radius:14px;background:var(--oc-card);border:1px solid var(--oc-line)}
+#oc .stat b{display:block;margin-top:2px;font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oc .stat span{font-size:12px;color:var(--oc-muted)}
+#oc .stat.warn b{color:var(--oc-warn)}
+#oc .meter{display:grid;grid-template-columns:84px 1fr 44px;align-items:center;gap:4px 10px;font-size:13px;color:var(--oc-soft)}
+#oc .meter output{text-align:right;font-variant-numeric:tabular-nums;color:var(--oc-muted)}
+#oc .bars{display:flex;flex-direction:column;gap:3px}
+/* Same zones as OBS: green to -20 dB, yellow to -9 dB, red above. */
+#oc .bar{position:relative;height:6px;border-radius:3px;overflow:hidden;background:linear-gradient(90deg,#4CB782 66.7%,#E2B33C 66.7% 85%,#EB5757 85%)}
+#oc .bar i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--oc-raised)}
+#oc .bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--oc-text)}
+#oc .ticks{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--oc-faint)}
+#oc .preview{position:relative}
+#oc .video-shell{max-width:none;margin:0;border-radius:16px;border:1px solid var(--oc-line);box-shadow:none;background:#000}
+#oc live-video-skin{--media-accent-color:#F7F8F8}
+#oc .onair{position:absolute;left:14px;top:14px;z-index:4;display:none;align-items:center;gap:8px;pointer-events:none}
+#oc[data-state=live] .onair{display:flex}
+#oc .onair b{padding:4px 8px;border-radius:6px;background:var(--oc-live);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em}
+#oc .onair span{padding:4px 8px;border-radius:6px;background:rgba(8,9,10,.78);font-size:12px}
+#oc .player-resolution{position:static;max-width:none;padding:0;border:0;background:none;font-size:14px}
+#oc .player-resolution select{height:40px;max-width:none;border-radius:10px;border:1px solid var(--oc-line2);background:var(--oc-bg);color:var(--oc-text)}
+#oc .player-resolution button{margin-left:8px}
+#oc .player-resolution p{max-width:none;margin:6px 0 0;color:var(--oc-muted)}
+#oc .previewbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 4px 0;font-size:13px;color:var(--oc-muted)}
+#oc .previewbar .audio-controls{flex:none;min-width:0;padding:0;margin:0;border:0;background:none}
+#oc .previewbar label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#oc .previewbar input[type=range]{width:120px;accent-color:#D0D6E0}
+#oc #delayval{color:var(--oc-soft);font-variant-numeric:tabular-nums}
+#oc .recordings{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--oc-line);color:var(--oc-muted)}
+#oc .recording-card{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:10px 0;border:0;border-bottom:1px solid var(--oc-line);border-radius:0;background:none}
+#oc .recording-card:last-child{border-bottom:0}
+#oc .recording-card span{flex:1;width:auto;min-width:0;color:var(--oc-text);font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#oc .recording-card button,#oc .recording-card a{height:32px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--oc-soft);font-size:13px;line-height:32px;cursor:pointer;text-decoration:none}
+#oc .recording-card button:last-child{color:#FF9B9B}
+#oc #record{min-width:10.5em;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--oc-text);background:var(--oc-text);color:var(--oc-bg);font-weight:600}
+#oc #record.active{background:rgba(235,87,87,.14);border-color:rgba(235,87,87,.5);color:#FF9B9B}
+#oc #record.active:before{background:var(--oc-live)}
+#oc #snapshot,#oc #download{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--oc-line2);background:var(--oc-raised);color:var(--oc-text);font-size:14px;line-height:38px}
+#oc #record-info{margin:0;width:auto;font-size:13px;color:var(--oc-muted)}
+#oc details{border-top:1px solid var(--oc-line);padding-top:12px}
+#oc details summary{cursor:pointer;color:var(--oc-soft);font-weight:500}
+#oc .storage-settings{max-width:none;margin:0;padding:0;border:0;background:none}
+#oc .storage-settings input{height:40px;border-radius:10px;border:1px solid var(--oc-line2);background:var(--oc-bg);color:var(--oc-text)}
+#oc .storage-settings p{color:var(--oc-muted)}
+#oc .chat{height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#oc .chat b{color:var(--oc-soft);font-weight:600}
+#oc .chat:empty:before{content:"No messages yet";color:var(--oc-faint)}
+#oc kbd{display:inline-block;padding:2px 7px;border-radius:6px;border:1px solid var(--oc-line2);background:var(--oc-raised);font-family:inherit;font-size:12px;line-height:1.5;color:var(--oc-soft);white-space:nowrap}
+#oc .avatar{width:36px;height:36px;flex:none;border-radius:10px;background:var(--oc-raised);border:1px solid var(--oc-line2);display:flex;align-items:center;justify-content:center;font-weight:600}
+#oc .code{font-size:26px;font-weight:600;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+#oc .toast{position:fixed;left:50%;bottom:24px;z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 16px;border-radius:12px;background:#F7F8F8;color:#08090A;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.4);transform:translate(-50%,0);opacity:1;transition:opacity 200ms ease,transform 200ms var(--oc-ease)}
+#oc .toast[hidden]{display:block;opacity:0;transform:translate(-50%,8px);pointer-events:none}
+#oc [hidden]{display:none!important}
+#oc .toast[hidden]{display:block!important}
+@media (max-width:900px){
+ #oc .top{padding:0 16px;gap:10px;background:#08090A;-webkit-backdrop-filter:none;backdrop-filter:none}
+ #oc .top .cta{position:fixed;left:16px;right:16px;bottom:16px;z-index:15;height:52px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+ #oc .layout{grid-template-columns:1fr;padding:16px 16px 96px}
+ #oc .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #oc .notice{margin:16px 16px 0}
+ #oc .toast{bottom:84px}
+ #oc input[type=text],#oc input[type=password],#oc select{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){#oc .btn,#oc .toast{transition:opacity 150ms ease}}
+</style>
+<div id="oc" data-state="setup">
+  <div class="top">
+    <div class="brand">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 256 256"><defs><mask id="ocm-c" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path transform="translate(128 128) rotate(-24)" d="M-108 0 A108 38 0 0 0 108 0" stroke="#000" stroke-width="34" stroke-linecap="round" fill="none"/></mask><mask id="ocm-b" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><circle cx="128" cy="128" r="57" fill="#000"/></mask></defs><circle cx="128" cy="128" r="46" fill="#F7F8F8" mask="url(#ocm-c)"/><g mask="url(#ocm-b)"><path transform="translate(128 128) rotate(-24)" d="M-108 0 A108 38 0 0 1 108 0" fill="none" stroke="#F7F8F8" stroke-width="12" stroke-linecap="round"/></g><path transform="translate(128 128) rotate(-24)" d="M-108 0 A108 38 0 0 0 108 0" fill="none" stroke="#F7F8F8" stroke-width="12" stroke-linecap="round"/></svg>
+      OrbisCast
+    </div>
+    <span class="grow"></span>
+    <span class="pill" role="status"><i></i><span id="oc-pill">Not set up</span></span>
+    <button class="btn primary cta" id="oc-cta" disabled>Go live</button>
+  </div>
+  <div class="notice" id="oc-standby" hidden>Remote Play is connected, so capture is paused. Disconnect Remote Play, then go live again.</div>
+
+  <div class="layout">
+    <div class="col">
+      <div class="preview">
+        <div class="onair"><b>ON AIR</b><span id="oc-onair">0:00:00</span></div>
+        <div id="oc-slot-video"></div>
+        <div class="previewbar"><span id="oc-latency">Connecting to the console…</span><span class="grow"></span><span id="oc-slot-delay"></span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>On air</span><b id="oc-uptime">—</b></div>
+        <div class="stat"><span>Upload</span><b id="oc-kbps">—</b></div>
+        <div class="stat"><span>Dropped frames</span><b id="oc-dropped">—</b></div>
+        <div class="stat" id="oc-audio-stat"><span>Game audio</span><b id="oc-audio">—</b></div>
+      </div>
+      <div class="card stack" id="oc-levels" hidden>
+        <h3>Audio levels</h3>
+        <div class="meter"><span>Game</span><div class="bars"><div class="bar"><i></i><b></b></div><div class="bar"><i></i><b></b></div></div><output></output></div>
+        <div class="meter" id="oc-mic-meter"><span>Microphone</span><div class="bars"><div class="bar"><i></i><b></b></div></div><output></output></div>
+        <div class="meter" aria-hidden="true"><div class="ticks"><span>-60</span><span>-50</span><span>-40</span><span>-30</span><span>-20</span><span>-10</span><span>0 dB</span></div></div>
+      </div>
+      <div class="card row" id="oc-mic-card" hidden>
+        <div style="flex:1;min-width:0"><h3>Microphone</h3><div class="small muted">Adds your headset microphone to the broadcast. Auto keeps your voice at an even loudness.</div></div>
+        <select id="oc-mic" aria-label="Microphone" style="width:auto"><option value="0">Off</option><option value="1">Auto</option><option value="100">0 dB</option><option value="200">+6 dB</option><option value="400">+12 dB</option><option value="800">+18 dB</option><option value="1600">+24 dB</option></select>
+      </div>
+      <div class="card stack" id="oc-quality">
+        <div class="row"><h3>Stream quality</h3><span class="grow"></span><span class="small muted" id="oc-quality-note"></span></div>
+        <div class="row" style="flex-wrap:wrap">
+          <label class="field" style="flex:1;min-width:120px">Resolution
+            <select id="oc-res"></select>
+          </label>
+          <label class="field" style="flex:1;min-width:110px">Frame rate
+            <select id="oc-fps"></select>
+          </label>
+          <label class="field" style="flex:1;min-width:160px">Bitrate
+            <select id="oc-bitrate"></select>
+          </label>
+        </div>
+        <div class="small muted" id="oc-quality-hint">Applies before you go live. Lower resolution, frame rate, or bitrate on slower uploads.</div>
+      </div>
+      <div class="card stack">
+        <div class="row" style="flex-wrap:wrap"><h3>Record on console</h3><span class="grow"></span><span id="oc-slot-record"></span><button class="btn" id="oc-clip" hidden>Clip last 30 s</button></div>
+        <div id="oc-slot-recinfo"></div>
+        <div id="oc-slot-recordings"></div>
+        <details>
+          <summary>Console settings</summary>
+          <div class="stack" style="margin-top:12px">
+            <div id="oc-slot-profile"></div>
+            <div id="oc-slot-storage"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card stack" id="oc-setup" hidden>
+        <h3 style="font-size:16px">Where should OrbisCast stream?</h3>
+        <div class="seg" role="group" aria-label="Streaming service">
+          <button type="button" data-dest="Twitch" aria-pressed="true">Twitch</button>
+          <button type="button" data-dest="YouTube" aria-pressed="false">YouTube</button>
+          <button type="button" data-dest="Facebook" aria-pressed="false">Facebook</button>
+          <button type="button" data-dest="Restream" aria-pressed="false">Restream</button>
+          <button type="button" data-dest="Bilibili" aria-pressed="false">Bilibili</button>
+          <button type="button" data-dest="Custom" aria-pressed="false">Custom</button>
+        </div>
+        <div class="stack" id="oc-signin">
+          <button class="btn primary" id="oc-login">Sign in with Twitch</button>
+          <div class="stack" id="oc-code" hidden>
+            <div class="small muted">Open <a id="oc-link" target="_blank" rel="noopener"></a> and enter:</div>
+            <div class="code" id="oc-usercode">—</div>
+            <div class="small muted" id="oc-wait">Waiting for you to approve…</div>
+          </div>
+          <a href="#" class="small" id="oc-use-key">Use a stream key instead</a>
+        </div>
+        <div class="stack" id="oc-key-form" hidden>
+          <label class="field" id="oc-server-field" hidden>RTMP / RTMPS server<input type="text" id="oc-server" autocomplete="off" spellcheck="false" placeholder="rtmps://example.com:443/live/"></label>
+          <label class="field">Stream key<input type="password" id="oc-key" autocomplete="off" spellcheck="false" placeholder="Paste the stream key"></label>
+          <a href="https://www.facebook.com/live/producer" target="_blank" rel="noopener" class="small" id="oc-key-help" hidden>Get your stream key in Facebook Live Producer</a>
+          <button class="btn primary" id="oc-save">Save on console</button>
+          <div class="small muted">The key is saved on the console and never shown again.</div>
+        </div>
+      </div>
+
+      <div class="card stack" id="oc-dest" hidden>
+        <div class="row">
+          <div class="avatar" id="oc-dest-initial">T</div>
+          <div style="flex:1;min-width:0"><div style="font-weight:600" id="oc-dest-name">Twitch</div><div class="small muted" id="oc-dest-sub">Key saved on console</div></div>
+          <button class="btn danger" id="oc-signout" hidden>Sign out</button>
+          <button class="btn" id="oc-change">Change</button>
+        </div>
+        <div class="stack" id="oc-meta" hidden>
+          <label class="field">Title<input type="text" id="oc-title" maxlength="140"></label>
+          <label class="field">Category<input type="text" id="oc-game" placeholder="Search a game"></label>
+          <button class="btn" id="oc-apply">Update stream info</button>
+        </div>
+      </div>
+
+      <div class="card stack" id="oc-chat-card" hidden>
+        <h3>Chat</h3>
+        <div class="chat" id="oc-chat" aria-live="polite"></div>
+        <div class="row"><input type="text" id="oc-chat-in" placeholder="Send a message" style="flex:1"><button class="btn primary" id="oc-chat-send">Send</button></div>
+      </div>
+
+      <div class="card stack small" id="oc-shortcuts" hidden>
+        <h3 class="muted" style="font-size:13px">On the controller</h3>
+        <div class="row"><kbd>L1 + R1 + Touchpad</kbd>Open the quick menu in a game</div>
+        <div class="row"><kbd>L1 + R1 + L3</kbd>Go live or end the broadcast</div>
+      </div>
+
+      <div class="small muted" style="padding:0 18px">Enjoying OrbisCast? <a href="https://github.com/thedavidweng/orbiscast" target="_blank" rel="noopener">Star it on GitHub</a></div>
+    </div>
+  </div>
+  <div class="toast" id="oc-toast" role="status" hidden></div>
+</div>
+<script src="/oc/oauth.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const root = $('oc');
+  const PRESETS = {Twitch:'rtmp://ingest.global-contribute.live-video.net/app/', YouTube:'rtmp://a.rtmp.youtube.com/live2/', Facebook:'rtmps://live-api-s.facebook.com:443/rtmp/', Restream:'rtmp://live.restream.io/live/', Bilibili:'rtmp://live-push.bilivideo.com/live-bvc/', Custom:''};
+  const KEY_HELP = {
+    Facebook:{href:'https://www.facebook.com/live/producer', text:'Get your stream key in Facebook Live Producer'},
+    Restream:{href:'https://restream.io/settings/streaming-setup', text:'Get your stream key in Restream'}
+  };
+  let settings = {}, status = {}, cfg = {}, pick = 'Twitch', editing = false, keyMode = false, signing = null, chatWs = null, toastTimer = null, titleDirty = false, gameDirty = false, recActive = false;
+  const BITRATE_LABELS = {1000:'Very low', 1500:'Low', 2500:'Standard', 3500:'Medium', 4500:'High', 6000:'Best', 8000:'Ultra', 10000:'Max'};
+  const DEFAULT_PRESETS = [1000, 1500, 2500, 3500, 4500, 6000, 8000, 10000];
+  function bitrateLabel(kbps){
+    const tier = BITRATE_LABELS[kbps];
+    const mbps = (kbps / 1000).toFixed(1) + ' Mbps';
+    return tier ? tier + ' (' + mbps + ')' : mbps;
+  }
+  function renderQuality(){
+    const resEl = $('oc-res'), fpsEl = $('oc-fps'), brEl = $('oc-bitrate'), noteEl = $('oc-quality-note');
+    if(!resEl || !fpsEl || !brEl) return;
+    const locked = !!(status.active || recActive || status.standby);
+    const changing = !!(cfg.profile_changing || cfg.fps_changing || cfg.bitrate_changing);
+    const resList = (cfg.resolutions && cfg.resolutions.length) ? cfg.resolutions : (cfg.height ? [cfg.height] : [720]);
+    if(resEl.dataset.sig !== resList.join(',')){
+      resEl.innerHTML = '';
+      resList.forEach(h => {
+        const o = document.createElement('option');
+        o.value = String(h);
+        o.textContent = h + 'p';
+        resEl.appendChild(o);
+      });
+      resEl.dataset.sig = resList.join(',');
+    }
+    if(cfg.height) resEl.value = String(cfg.height);
+    resEl.disabled = locked || resList.length <= 1 || changing;
+
+    const fpsList = (cfg.fps_options && cfg.fps_options.length) ? cfg.fps_options : [Math.round(cfg.fps || 60)];
+    if(fpsEl.dataset.sig !== fpsList.join(',')){
+      fpsEl.innerHTML = '';
+      fpsList.forEach(f => {
+        const o = document.createElement('option');
+        o.value = String(f);
+        o.textContent = f + ' fps';
+        fpsEl.appendChild(o);
+      });
+      fpsEl.dataset.sig = fpsList.join(',');
+    }
+    if(cfg.fps) fpsEl.value = String(Math.round(cfg.fps));
+    fpsEl.disabled = locked || fpsList.length <= 1 || changing;
+
+    const brList = (cfg.bitrate_presets && cfg.bitrate_presets.length) ? cfg.bitrate_presets.slice() : DEFAULT_PRESETS.slice();
+    if(cfg.bitrate_kbps && brList.indexOf(cfg.bitrate_kbps) < 0){ brList.push(cfg.bitrate_kbps); brList.sort((a,b) => a - b); }
+    const brSig = brList.join(',');
+    if(brEl.dataset.sig !== brSig){
+      brEl.innerHTML = '';
+      brList.forEach(b => {
+        const o = document.createElement('option');
+        o.value = String(b);
+        o.textContent = bitrateLabel(b);
+        brEl.appendChild(o);
+      });
+      brEl.dataset.sig = brSig;
+    }
+    if(cfg.bitrate_kbps) brEl.value = String(cfg.bitrate_kbps);
+    brEl.disabled = locked || changing;
+
+    if(changing) noteEl.textContent = 'Applying…';
+    else if(status.standby) noteEl.textContent = 'Locked during Remote Play';
+    else if(locked) noteEl.textContent = status.active ? 'Locked while live' : 'Locked while recording';
+    else noteEl.textContent = '';
+  }
+  async function loadConfig(){
+    try{
+      const r = await fetch('/config.json', {cache:'no-store'});
+      if(r.ok){ cfg = await r.json(); renderQuality(); $('oc-shortcuts').hidden = cfg.platform !== 'PS4'; }
+    }catch(e){}
+  }
+
+  function toast(text){
+    const t = $('oc-toast'); t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+  }
+  function clock(s){ s = s|0; return Math.floor(s/3600) + ':' + String(Math.floor(s%3600/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+  async function post(path, body){
+    const opts = {method:'POST'};
+    if(body !== undefined){ opts.headers = {'Content-Type':'text/plain'}; opts.body = body; }
+    try{
+      const r = await fetch(path, opts);
+      const j = await r.json().catch(() => ({ok:false}));
+      return r.ok ? j : {ok:false, error:j.error};
+    }catch(e){ return {ok:false}; }
+  }
+  function startError(j){
+    if(j && j.error === 'standby') return 'Paused while Remote Play is connected. Disconnect Remote Play, then try again.';
+    if(j && j.error === 'active') return 'Broadcast is already running.';
+    if(j && j.error === 'changing') return 'Capture quality is updating. Try again in a moment.';
+    return 'Couldn\'t start the broadcast. Check your network and stream key, then try again.';
+  }
+  async function loadSettings(){ const r = await fetch('/oc/settings', {cache:'no-store'}); settings = r.ok ? await r.json() : {}; }
+
+  function twitch(){ return settings.dest === 'Twitch' && settings.twitch || null; }
+  // Chat and stream info belong to the destination being left.
+  function leaveTwitch(){
+    if(chatWs){ chatWs.close(); chatWs = null; }
+    $('oc-chat').textContent = ''; $('oc-title').value = ''; $('oc-game').value = '';
+    titleDirty = gameDirty = false;
+  }
+  function helix(method, path, body){ return settings.twitch ? OrbisAuth.helix(settings, method, path, body) : Promise.resolve(null); }
+
+  // Move the console player, recorder and settings from the base page into this layout.
+  function adopt(){
+    const move = (sel, slot) => { const el = document.querySelector(sel); if(el) $(slot).replaceWith(el); };
+    move('body>main .video-shell', 'oc-slot-video');
+    move('#profile-controls', 'oc-slot-profile');
+    move('.audio-controls', 'oc-slot-delay');
+    move('#record-info', 'oc-slot-recinfo');
+    move('#recordings', 'oc-slot-recordings');
+    move('details.storage-settings', 'oc-slot-storage');
+    const rec = $('oc-slot-record');
+    ['snapshot','download','record'].forEach(id => { const el = $(id); if(el) rec.parentNode.insertBefore(el, rec); });
+    rec.remove();
+    document.querySelectorAll('body>main dialog').forEach(d => root.append(d));
+    const pc = $('profile-controls'); if(pc){ pc.hidden = false; }
+    const sd = document.querySelector('#oc details.storage-settings'); if(sd){ sd.open = true; sd.querySelector('summary').hidden = true; }
+    document.title = 'OrbisCast Web Studio';
+  }
+
+  function render(){
+    const s = status, dest = settings.dest, acct = OrbisAuth.active(settings), tw = acct && acct.login, yt = acct && !acct.login && acct.name;
+    const state = s.standby ? 'standby' : s.connected ? 'live' : s.active ? 'connecting' : s.configured ? 'ready' : 'setup';
+    root.dataset.state = state;
+    $('oc-pill').textContent = {standby:'Paused · Remote Play', live:'Live', connecting:'Connecting…', ready:'Ready', setup:'Not set up'}[state];
+    const cta = $('oc-cta');
+    cta.textContent = s.active ? 'End broadcast' : 'Go live';
+    cta.disabled = !s.active && (!s.configured || s.standby);
+    $('oc-standby').hidden = !s.standby;
+    const liveName = s.live_service || s.live_host || dest || 'Live';
+    $('oc-onair').textContent = liveName + ' · ' + clock(s.uptime_s);
+    $('oc-uptime').textContent = s.active ? clock(s.uptime_s) : '—';
+    $('oc-kbps').textContent = s.connected ? (s.kbps/1000).toFixed(1) + ' Mbps' : '—';
+    const total = (s.frames_sent||0) + (s.frames_dropped||0);
+    $('oc-dropped').textContent = s.active ? (s.frames_dropped||0) + (total ? ' (' + (100*s.frames_dropped/total).toFixed(2) + '%)' : '') : '—';
+    const noAudio = s.connected && !s.audio_sent && s.uptime_s > 5;
+    $('oc-audio').textContent = !s.connected ? '—' : s.audio_sent ? 'Detected' : noAudio ? 'Not detected' : '—';
+    $('oc-audio-stat').classList.toggle('warn', noAudio);
+    $('oc-mic-card').hidden = s.mic === undefined;
+    $('oc-mic-meter').hidden = !s.mic;
+    pollLevels();
+    if(document.activeElement !== $('oc-mic')) $('oc-mic').value = String(s.mic || 0);
+    const showSetup = editing || !s.configured;
+    $('oc-setup').hidden = !showSetup;
+    $('oc-dest').hidden = showSetup;
+    $('oc-signout').hidden = !(tw || yt);
+    $('oc-meta').hidden = !tw;
+    $('oc-chat-card').hidden = !tw;
+    $('oc-clip').hidden = !tw;
+    $('oc-clip').disabled = !s.connected;
+    $('oc-dest-name').textContent = tw ? 'Twitch · @' + tw : yt ? 'YouTube · ' + yt : (dest || 'Custom RTMP');
+    $('oc-dest-initial').textContent = (dest || 'R').charAt(0);
+    $('oc-dest-sub').textContent = tw || yt ? 'Signed in · key synced to console' : 'Key saved on console';
+    document.querySelectorAll('#oc .seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dest === pick)));
+    const oauth = pick === 'Twitch' || pick === 'YouTube';
+    $('oc-signin').hidden = !oauth || keyMode;
+    const saved = settings[pick.toLowerCase()];
+    $('oc-login').textContent = saved ? 'Use ' + pick + ' · ' + (saved.login ? '@' + saved.login : saved.name) : 'Sign in with ' + pick;
+    $('oc-key-form').hidden = oauth && !keyMode;
+    $('oc-server-field').hidden = pick !== 'Custom';
+    const help = KEY_HELP[pick];
+    $('oc-key-help').hidden = !help;
+    if(help){ $('oc-key-help').href = help.href; $('oc-key-help').textContent = help.text; }
+    renderQuality();
+  }
+
+  /* The console sends raw peaks; scale, fall-back and peak hold happen here. */
+  const meters = [...document.querySelectorAll('#oc-levels .bar')].map(el => ({cover:el.children[0], mark:el.children[1], db:-60, hold:-60, held:0}));
+  const outs = document.querySelectorAll('#oc-levels output');
+  let peaks = null, polling = false, drawn = 0;
+  async function pollLevels(){
+    if(polling) return;
+    polling = true;
+    while(status.connected && !document.hidden){
+      try{
+        const r = await fetch('/audio/levels', {cache:'no-store'});
+        peaks = (await r.json()).peaks;
+      }catch(e){ peaks = null; if(e instanceof SyntaxError) break; } /* an older daemon has no levels */
+      $('oc-levels').hidden = !peaks;
+      if(peaks && !drawn){ drawn = performance.now(); requestAnimationFrame(drawLevels); }
+      await new Promise(done => setTimeout(done, peaks ? 100 : 2000));
+    }
+    peaks = null; polling = false;
+    $('oc-levels').hidden = true;
+  }
+  function drawLevels(now){
+    if(!peaks){ drawn = 0; return; }
+    const fall = Math.max(0, now - drawn) * 0.0118; /* 20 dB in 1.7 s, as in OBS */
+    drawn = now;
+    meters.forEach((m, i) => {
+      const db = Math.max(-60, 20 * Math.log10((peaks[i] || 1) / 32767));
+      m.db = Math.max(db, m.db - fall);
+      if(db >= m.hold || now - m.held > 2000){ m.hold = m.db; m.held = now; }
+      m.cover.style.left = (m.db + 60) / 0.6 + '%';
+      m.mark.style.left = 'calc(' + (m.hold + 60) / 0.6 + '% - 2px)';
+    });
+    const text = db => db <= -60 ? '-∞' : db.toFixed(0) + ' dB';
+    outs[0].textContent = text(Math.max(meters[0].hold, meters[1].hold));
+    outs[1].textContent = text(meters[2].hold);
+    requestAnimationFrame(drawLevels);
+  }
+  document.addEventListener('visibilitychange', () => { pollLevels(); });
+
+  async function refresh(){
+    try{
+      const r = await fetch('/rtmp/status', {cache:'no-store'});
+      status = await r.json();
+    }catch(e){ $('oc-pill').textContent = 'Console offline'; }
+    try{
+      const sr = await fetch('/status.json', {cache:'no-store'});
+      if(sr.ok){ const sj = await sr.json(); recActive = !!sj.recording; }
+    }catch(e){}
+    if(!cfg.platform || cfg.profile_changing || cfg.fps_changing || cfg.bitrate_changing){ await loadConfig(); }
+    render();
+    const msg = $('message').textContent, lat = $('latency').textContent;
+    $('oc-latency').textContent = lat && msg.indexOf('Live from') === 0 ? 'Preview delay ' + lat.replace(/^\D*/, '') : msg;
+  }
+
+  $('oc-res').onchange = async () => {
+    const h = $('oc-res').value;
+    try{
+      const r = await fetch('/capture/profile?height=' + encodeURIComponent(h), {method:'POST'});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok){ toast(j.message || 'Couldn\'t change resolution.'); renderQuality(); return; }
+      await loadConfig();
+      toast(cfg.profile_error ? 'Couldn\'t switch to ' + h + 'p. Staying at ' + cfg.height + 'p.' : cfg.profile_changing ? 'Switching to ' + h + 'p…' : 'Resolution set to ' + cfg.height + 'p.');
+    }catch(e){ toast('Couldn\'t change resolution.'); renderQuality(); }
+  };
+  $('oc-fps').onchange = async () => {
+    const f = $('oc-fps').value;
+    try{
+      const r = await fetch('/capture/fps?fps=' + encodeURIComponent(f), {method:'POST'});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok){ toast(j.message || 'Couldn\'t change frame rate.'); renderQuality(); return; }
+      await loadConfig();
+      toast(cfg.fps_error ? 'Couldn\'t switch to ' + f + ' fps. Staying at ' + Math.round(cfg.fps || 60) + ' fps.' : cfg.fps_changing ? 'Switching to ' + f + ' fps…' : 'Frame rate set to ' + Math.round(cfg.fps || 60) + ' fps.');
+    }catch(e){ toast('Couldn\'t change frame rate.'); renderQuality(); }
+  };
+  $('oc-bitrate').onchange = async () => {
+    const b = $('oc-bitrate').value;
+    try{
+      const r = await fetch('/capture/bitrate?kbps=' + encodeURIComponent(b), {method:'POST'});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok){ toast(j.message || 'Couldn\'t change bitrate.'); renderQuality(); return; }
+      await loadConfig();
+      toast(cfg.bitrate_error ? 'Couldn\'t switch bitrate. Staying at ' + (cfg.bitrate_kbps / 1000).toFixed(1) + ' Mbps.' : cfg.bitrate_changing ? 'Switching bitrate to ' + (Number(b) / 1000).toFixed(1) + ' Mbps…' : 'Bitrate set to ' + (cfg.bitrate_kbps / 1000).toFixed(1) + ' Mbps.');
+    }catch(e){ toast('Couldn\'t change bitrate.'); renderQuality(); }
+  };
+
+  $('oc-mic').onchange = async () => {
+    const v = +$('oc-mic').value, j = await post('/mic?volume=' + v);
+    toast(j.ok ? (v ? 'Microphone set to ' + $('oc-mic').selectedOptions[0].text + '.' : 'Microphone off.') : 'Couldn\'t change the microphone. Try again.');
+    $('oc-mic').blur();
+    refresh();
+  };
+
+  $('oc-cta').onclick = async () => {
+    const cta = $('oc-cta'); cta.disabled = true;
+    if(status.active){ await post('/rtmp/stop'); toast('Broadcast ended.'); }
+    else{ const j = await post('/rtmp/start'); toast(j.ok ? 'Going live on ' + (settings.dest || 'your server') + '…' : startError(j)); }
+    refresh();
+  };
+
+  document.querySelectorAll('#oc .seg button').forEach(b => b.onclick = () => { pick = b.dataset.dest; keyMode = false; stopSignIn(); render(); });
+  $('oc-use-key').onclick = e => { e.preventDefault(); keyMode = true; stopSignIn(); render(); };
+  $('oc-change').onclick = () => {
+    editing = true;
+    const mapped = settings.dest === 'Facebook Live' ? 'Facebook' : settings.dest === 'Custom RTMP' ? 'Custom' : settings.dest;
+    pick = mapped && PRESETS[mapped] !== undefined ? mapped : 'Twitch';
+    render();
+  };
+  $('oc-title').addEventListener('input', () => { titleDirty = true; });
+  $('oc-game').addEventListener('input', () => { gameDirty = true; });
+
+  $('oc-signout').onclick = async () => {
+    const prev = OrbisAuth.active(settings) && settings.dest;
+    if(!prev) return;
+    try{ await OrbisAuth.signOut(settings, prev); }
+    catch(e){ toast(OrbisAuth.message(e)); return; }
+    leaveTwitch();
+    toast('Signed out of ' + prev + '. Stream key stays saved on the console.');
+    render();
+  };
+
+  $('oc-save').onclick = async () => {
+    const key = $('oc-key').value.trim(), server = $('oc-server').value.trim();
+    if(!key){ toast('Paste a stream key first.'); return; }
+    let url = '';
+    if(pick === 'Custom'){
+      if(/^rtmps?:\/\//.test(key)){ url = key; }
+      else if(!server){ toast('Enter the RTMP or RTMPS server URL first.'); return; }
+      else { url = server.replace(/\/+$/, '') + '/' + key.replace(/^\/+/, ''); }
+    } else {
+      url = /^rtmps?:\/\//.test(key) ? key : PRESETS[pick] + key.replace(/^\/+/, '');
+    }
+    const j = await post('/rtmp/config', url);
+    if(!j.ok){ toast('That stream address isn\'t valid. Check the server URL and key.'); return; }
+    const destLabel = pick === 'Custom' ? 'Custom RTMP' : pick === 'Facebook' ? 'Facebook Live' : pick;
+    try{ await OrbisAuth.useKey(settings, destLabel); }
+    catch(e){ toast(OrbisAuth.message(e)); return; }
+    keyMode = false; leaveTwitch();
+    $('oc-key').value = ''; editing = false;
+    toast(settings.dest + ' key saved on the console.');
+    refresh();
+  };
+
+  function stopSignIn(){ if(signing){ signing.cancel(); signing = null; } $('oc-code').hidden = true; }
+
+  $('oc-login').onclick = async () => {
+    const service = pick;
+    stopSignIn();
+    if(settings[service.toLowerCase()]){
+      try{
+        await OrbisAuth.select(settings, service);
+        editing = false; leaveTwitch();
+        toast('Destination set to ' + service + '.');
+        refresh(); syncTwitch();
+        return;
+      }catch(e){ if(e.message !== 'select'){ toast(OrbisAuth.message(e)); return; } }
+    }
+    const flow = signing = OrbisAuth.signIn(service, (code, url) => {
+      $('oc-usercode').textContent = code;
+      $('oc-link').href = url;
+      $('oc-link').textContent = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\?.*/, '');
+      $('oc-code').hidden = false;
+    });
+    try{
+      const acct = await flow;
+      if(signing !== flow) return;
+      await OrbisAuth.apply(settings, acct);
+      signing = null; editing = false; $('oc-code').hidden = true;
+      leaveTwitch();
+      toast('Signed in as ' + acct.name + '. Stream key saved on the console.');
+      refresh(); syncTwitch();
+    }catch(e){
+      if(signing !== flow) return;
+      stopSignIn(); toast(OrbisAuth.message(e));
+    }
+  };
+
+  async function syncTwitch(){
+    const a = twitch(); if(!a) return;
+    const reqId = a.id;
+    const ch = await helix('GET', 'channels?broadcaster_id=' + encodeURIComponent(reqId));
+    if(!twitch() || twitch().id !== reqId) return;
+    if(ch && ch.data && ch.data[0]){
+      if(!titleDirty && document.activeElement !== $('oc-title')) $('oc-title').value = ch.data[0].title || '';
+      if(!gameDirty && document.activeElement !== $('oc-game')) $('oc-game').value = ch.data[0].game_name || '';
+    }
+    connectChat(a.login);
+  }
+
+  $('oc-apply').onclick = async () => {
+    const a = twitch(); if(!a || !a.id) return;
+    const body = {title:$('oc-title').value.trim()}, g = $('oc-game').value.trim();
+    let matchedGame = null;
+    if(g){
+      const sr = await helix('GET', 'search/categories?first=1&query=' + encodeURIComponent(g));
+      if(!sr || !sr.data || !sr.data[0]){ toast('No category matches "' + g + '".'); return; }
+      body.game_id = sr.data[0].id; matchedGame = sr.data[0].name;
+    }
+    const res = await helix('PATCH', 'channels?broadcaster_id=' + encodeURIComponent(a.id), body);
+    if(!res){ toast('Couldn\'t update stream info on Twitch.'); return; }
+    if(matchedGame !== null) $('oc-game').value = matchedGame;
+    titleDirty = gameDirty = false;
+    toast('Stream info updated on Twitch.');
+  };
+
+  $('oc-clip').onclick = async () => {
+    const a = twitch(); if(!a || !a.id) return;
+    const cr = await helix('POST', 'clips?broadcaster_id=' + encodeURIComponent(a.id));
+    toast(cr && cr.data && cr.data[0] ? 'Clip saved. Edit it on Twitch.' : 'Couldn\'t create a clip. Twitch needs the stream to be live.');
+  };
+
+  function connectChat(login){
+    if(chatWs) chatWs.close();
+    const box = $('oc-chat'); box.textContent = '';
+    const ws = chatWs = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    ws.onopen = () => { ws.send('NICK justinfan' + Math.floor(10000 + Math.random()*89999)); ws.send('JOIN #' + login.toLowerCase()); };
+    ws.onmessage = e => {
+      for(const line of e.data.split('\r\n')){
+        if(line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv');
+        const m = line.match(/^:([^!]+)![^ ]+ PRIVMSG #[^ ]+ :(.*)$/);
+        if(!m) continue;
+        const div = document.createElement('div'), b = document.createElement('b');
+        b.textContent = m[1] + ' '; div.append(b, document.createTextNode(m[2])); box.append(div);
+        while(box.children.length > 80) box.firstChild.remove();
+        box.scrollTop = box.scrollHeight;
+      }
+    };
+  }
+  $('oc-chat-send').onclick = async () => {
+    const a = twitch(), txt = $('oc-chat-in').value.trim();
+    if(!a || !a.id || !txt) return;
+    const r = await helix('POST', 'chat/messages', {broadcaster_id:a.id, sender_id:a.id, message:txt});
+    if(r) $('oc-chat-in').value = '';
+  };
+  $('oc-chat-in').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) $('oc-chat-send').click(); };
+
+  async function init(){
+    adopt();
+    await loadConfig();
+    await loadSettings().catch(() => {});
+    await refresh();
+    syncTwitch();
+    setInterval(refresh, 1500);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

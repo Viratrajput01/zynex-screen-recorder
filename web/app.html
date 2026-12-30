@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Zynex Screen Recorder</title>
+<style>body{background:#061430;color:#fff;font:18px sans-serif;text-align:center}button{font-size:22px;padding:18px 36px;border:0;border-radius:40px;background:#e83c46;color:#fff}a{color:#16c8f0;display:block;margin:12px}</style>
+<h1>Zynex Screen Recorder</h1><button id=b>Start Recording</button><p id=w></p><div id=l></div>
+<script>var on=false;function j(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()})}
+function load(){j('/status.json').then(function(s){on=s.recording;b.textContent=on?'Stop Recording':'Start Recording'});
+j('/recording/settings').then(function(s){w.textContent='Saved in: '+s.directory});
+j('/recordings').then(function(a){l.textContent='';a.reverse().forEach(function(r){var e=document.createElement('a');e.href='/recordings/'+encodeURIComponent(r.name);e.download=r.name;e.textContent=r.name+' ('+(r.bytes/1048576).toFixed(1)+' MB)';l.appendChild(e)})})}
+b.onclick=function(){fetch(on?'/record/stop':'/record/start',{method:'POST'}).then(function(){setTimeout(load,500)})};load();setInterval(load,3000)</script>

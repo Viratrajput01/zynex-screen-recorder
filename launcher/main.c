@@ -502,6 +502,7 @@ static void text_c(uint32_t *fb, const xmb_fonts_t *f, int id, float cx, float y
 }
 static int enter_is_cross = 1;
 static uint32_t logo[400 * 400];
+static uint32_t yt_icon[60 * 42];
 static void draw_loading(uint32_t *fb, const xmb_fonts_t *f, float t) {
   uint32_t bg = xmb_rgb(6,20,48);
   for (int i = 0; i < OC_VIDEO_WIDTH * OC_VIDEO_HEIGHT; i++) fb[i] = bg;
@@ -590,7 +591,10 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, int sel, int top, const cha
     xmb_draw_text(fb, f, XMB_FONT_REG_22, x, 964, dim, does[i], 300);
     x += xmb_measure_text(f, XMB_FONT_REG_22, does[i]) + 80;
   }
-  xmb_draw_text(fb, f, XMB_FONT_SB_28, 90, 1025, white, "YouTube:  @tech_zynex", 600);
+  const char *brand = "YouTube:  ZYNEX (@tech_zynex)";
+  float bx = 1830 - xmb_measure_text(f, XMB_FONT_SB_28, brand);
+  xmb_draw_text(fb, f, XMB_FONT_SB_28, bx, 1025, white, brand, 900);
+  for (int y = 0; y < 42; y++) memcpy(fb + (1020 + y) * OC_VIDEO_WIDTH + (int)bx - 76, yt_icon + y * 60, 240);
 }
 
 int main(void) {
@@ -643,6 +647,8 @@ int main(void) {
   }
   int lf = open("/app0/logo.raw", O_RDONLY);
   if (lf >= 0) { if (read(lf, logo, sizeof logo) < 0) {} close(lf); }
+  int yf = open("/app0/yt.raw", O_RDONLY);
+  if (yf >= 0) { if (read(yf, yt_icon, sizeof yt_icon) < 0) {} close(yf); }
   enter_is_cross = enter_cross;
   draw_loading(ram_fb, &fonts, 0);
   video_present_ram(ram_fb);

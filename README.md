@@ -8,7 +8,7 @@
 - Save to internal storage or USB
 - In-game shortcut: L1 + R1 + L3
 
-> **Test version.** Recording works on the developer's PS4. Game sound in v01.03 is not yet confirmed.
+> Recording and in-game sound are confirmed working on the developer’s PS4 (v01.03).
 
 ## Install
 1. Install the `.pkg` from Releases with GoldHEN's Package Installer.

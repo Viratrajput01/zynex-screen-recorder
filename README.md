@@ -16,7 +16,7 @@
 ## Requirements
 - A PS4 with GoldHEN running (tested on firmware 13.02 with GoldHEN v2.4b18.14).
 - A way to install .pkg files, such as GoldHEN's Package Installer.
-- Optional: a USB drive (exFAT or FAT32) for exports of video.
+- A USB drive (exFAT or FAT32) for exports of video.
 
 ## Install
 1. Install the `.pkg` from Releases with GoldHEN's Package Installer.

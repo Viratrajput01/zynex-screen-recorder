@@ -23,6 +23,11 @@ Restart the PS4 when updating. Stop recording before powering off.
 ## Build
 See `scripts/build-zynex.sh`.
 
+## Made by ZYNEX
+Zynex Screen Recorder is made by **ZYNEX** ([@tech_zynex](https://youtube.com/@tech_zynex) on YouTube): the new interface, MP4 recording with all system sound, and USB saving.
+
+📺 **Please subscribe to [my YouTube channel](https://youtube.com/@tech_zynex?sub_confirmation=1)** for more PS4 homebrew!
+
 ## Credits and licence
 Zynex Screen Recorder is a modified version of [OrbisCast](https://github.com/thedavidweng/orbiscast) by its authors, changed in December 2026: MP4 output with sound, a new interface and name, and streaming removed from the interface. Thanks also to the projects OrbisCast builds on, including PBS-Payload. The system sound buffer layout comes from [ps4-bt-audio](https://github.com/XB-01/ps4-bt-audio) and [btaudio4](https://github.com/alexutzusoft/btaudio4).
 

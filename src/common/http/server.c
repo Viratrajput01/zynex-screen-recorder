@@ -460,6 +460,9 @@ static void sound_marker(int on) {
 }
 static char why[64];
 static void set_why(const char *step) { snprintf(why, sizeof why, "%s (error %d)", step, errno); }
+static int out_format; /* 0 mp4, 1 mov, 2 raw h264 */
+static int rec_format; /* format of the file being written */
+static const char *const format_ext[3] = {"mp4", "mov", "h264"};
 static int recording_on; /* read by the audio encoder without live.lock */
 int pbs_recording_active(void) { return __atomic_load_n(&recording_on, __ATOMIC_RELAXED); }
 #include "common/http/system_sound.h"
@@ -469,7 +472,7 @@ static void close_recording(void) {
   __atomic_store_n(&recording_on, 0, __ATOMIC_RELAXED);
   if (!live.rec) return;
   sound_marker(0);
-  if (mp4_finish(&live.mp4, live.rec_width, live.rec_height, live.sps, live.sps_len,
+  if (rec_format != 2 && mp4_finish(&live.mp4, live.rec_width, live.rec_height, live.sps, live.sps_len,
                  live.pps, live.pps_len)) { live.rec_error=1; set_why("No video was captured"); }
   if (fclose(live.rec)) live.rec_error=1;
   live.rec=NULL;
@@ -497,7 +500,7 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
   live.seq = seq; live.bytes += length;
   if (live.rec_pending && frame->key && !live.rec) {
     char path[512];
-    snprintf(live.rec_name, sizeof live.rec_name, "zynex-%llu-%llu.mp4", (unsigned long long)time(NULL), (unsigned long long)seq);
+    snprintf(live.rec_name, sizeof live.rec_name, "zynex-%llu-%llu.%s", (unsigned long long)time(NULL), (unsigned long long)seq, format_ext[out_format]);
     snprintf(path, sizeof path, "%s/%s", REC_DIR, live.rec_name);
     why[0] = 0;
     if (storage_prepare(REC_DIR,1)) set_why("Save folder unavailable");
@@ -510,7 +513,9 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
     live.rec_headers_pending = 0;
     live.rec_frames = live.rec_bytes = 0;
     live.rec_started = milliseconds();
-    if (live.rec && !mp4_open(&live.mp4, live.rec)) { sound_marker(1); __atomic_store_n(&recording_on, 1, __ATOMIC_RELAXED); }
+    rec_format = out_format;
+    memset(&live.mp4, 0, sizeof live.mp4);
+    if (live.rec && (rec_format == 2 || !mp4_open(&live.mp4, live.rec, rec_format == 1))) { sound_marker(1); __atomic_store_n(&recording_on, 1, __ATOMIC_RELAXED); }
     else {
       if (!why[0]) set_why("Could not start file");
       close_recording();
@@ -521,7 +526,15 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
   /* After an encoder restart, wait for the next IDR before appending. */
   if (live.rec && live.rec_headers_pending && frame->key) live.rec_headers_pending = 0;
   if (live.rec && !live.rec_headers_pending) {
-    if (mp4_video(&live.mp4, data, length, pts, frame->key, live.rec_fps) || fflush(live.rec)) {
+    int failed;
+    if (rec_format == 2) { /* raw stream: SPS and PPS before each key frame */
+      static const uint8_t sc[4] = {0, 0, 0, 1};
+      failed = (frame->key && live.sps_len && live.pps_len &&
+                (fwrite(sc, 1, 4, live.rec) != 4 || fwrite(live.sps, 1, live.sps_len, live.rec) != live.sps_len ||
+                 fwrite(sc, 1, 4, live.rec) != 4 || fwrite(live.pps, 1, live.pps_len, live.rec) != live.pps_len)) ||
+               fwrite(data, 1, length, live.rec) != length;
+    } else failed = mp4_video(&live.mp4, data, length, pts, frame->key, live.rec_fps);
+    if (failed || fflush(live.rec)) {
       set_why("Could not write video"); close_recording(); live.rec_error = 1;
     } else { live.rec_frames++; live.rec_bytes += length; }
   }
@@ -871,7 +884,7 @@ static void status(int fd) {
 }
 static int valid_recording_name(const char *name) {
   size_t length = strlen(name);
-  if (length < 6 || length >= 96 || name[0] == '.' || (strcmp(name + length - 5, ".h264") && strcmp(name + length - 4, ".mp4"))) return 0;
+  if (length < 6 || length >= 96 || name[0] == '.' || (strcmp(name + length - 5, ".h264") && strcmp(name + length - 4, ".mp4") && strcmp(name + length - 4, ".mov"))) return 0;
   for (const char *p = name; *p; p++) if (!isalnum((unsigned char)*p) && *p != '-' && *p != '.') return 0;
   return !strstr(name, "..");
 }
@@ -1229,6 +1242,11 @@ static void *client_thread(void *arg) {
   } else if (!strcmp(method, "POST") && !strcmp(path, "/video/keyframe")) {
     pthread_mutex_lock(&live.lock); live.key_request = 1; pthread_mutex_unlock(&live.lock);
     reply(fd, "application/json", "{}", 2);
+  } else if (!strcmp(method, "POST") && !strncmp(path, "/recording/format?value=", 24)) {
+    int chosen = -1;
+    for (int i = 0; i < 3; i++) if (!strcmp(path + 24, format_ext[i])) chosen = i;
+    if (chosen >= 0) { pthread_mutex_lock(&live.lock); out_format = chosen; pthread_mutex_unlock(&live.lock); reply(fd, "application/json", "{}", 2); }
+    else reply(fd, "text/plain", "Unavailable route", 17);
   } else if (!strcmp(method, "POST") && !strncmp(path, "/capture/fps", 12)) {
     select_fps(fd, path);
   } else if (!strcmp(method, "POST") && !strncmp(path, "/capture/bitrate", 16)) {

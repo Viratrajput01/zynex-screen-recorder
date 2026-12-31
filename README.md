@@ -5,13 +5,22 @@
 ![Zynex interface](screenshot.jpg)
 
 ## Features
-- One-button recording to MP4 (H.264 video, AAC sound)
+- **Up to 1080p recording** at 60 FPS (depending on your console)
+- One-button recording to MP4 or MOV with sound (raw H.264 is video only)
+- Choose recording quality and bitrate (High, Medium, Low)
 - Records all sound: games, system apps and home screen
 - Recordings list and delete
 - Save to internal storage or USB
 - In-game shortcut: L1 + R1 + L3
 
 > **Records everything:** in-game sound, system apps and home screen (theme music and menu clicks). Confirmed on the developer’s PS4.
+
+## Screenshots
+![Storage: internal or USB](images/screens/storage.jpg)
+
+![Video output options](images/screens/formats.jpg)
+
+![Bitrate options](images/screens/bitrate.jpg)
 
 ## Requirements
 - A PS4 with GoldHEN running (tested on firmware 13.02 with GoldHEN v2.4b18.14).

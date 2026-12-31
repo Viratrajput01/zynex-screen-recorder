@@ -41,14 +41,15 @@ static void mp4_matrix(mp4_buf *b) {
   for (int i = 0; i < 9; i++) mp4_u32(b, m[i]);
 }
 
-static int mp4_open(mp4_writer *w, FILE *f) {
+static int mp4_open(mp4_writer *w, FILE *f, int mov) {
   memset(w, 0, sizeof *w);
   w->f = f;
   /* ftyp, then an mdat with a 64-bit size that is patched on close. */
-  static const uint8_t head[] = {
+  uint8_t head[] = {
     0,0,0,32,'f','t','y','p','i','s','o','m',0,0,2,0,
     'i','s','o','m','i','s','o','2','a','v','c','1','m','p','4','1',
     0,0,0,1,'m','d','a','t',0,0,0,0,0,0,0,0};
+  if (mov) { memcpy(head + 8, "qt  ", 4); memcpy(head + 16, "qt  qt  qt  qt  ", 16); }
   w->pos = sizeof head;
   return fwrite(head, 1, sizeof head, f) != sizeof head;
 }

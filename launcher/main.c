@@ -531,7 +531,49 @@ static void *boot_thread(void *arg) {
   return NULL;
 }
 enum { P_HOME, P_RECS, P_STORAGE, P_SETTINGS };
-enum { POP_NONE, POP_VIDEO, POP_SAVE, POP_FPS, POP_QUALITY };
+enum { POP_NONE, POP_VIDEO, POP_SAVE, POP_FPS, POP_QUALITY, POP_RATE };
+enum { S_FORMAT, S_FPS, S_QUALITY, S_RATE };
+typedef struct { const char *title; int count; const char *names[4], *notes[4], *send[4]; } setting_t;
+static const setting_t settings[4] = {
+  {"Video output", 3, {".mp4", ".mov", ".h264"}, {NULL, NULL, "Video only, no sound"},
+   {"/recording/format?value=mp4", "/recording/format?value=mov", "/recording/format?value=h264"}},
+  {"Frame rate", 1, {"60 FPS"}, {NULL}, {"/capture/fps?fps=60"}},
+  {"Recording quality", 4, {"1920 x 1080p", "1280 x 720p", "960 x 540p", "640 x 360p"}, {"PS4 Pro only"},
+   {"/capture/profile?height=1080", "/capture/profile?height=720", "/capture/profile?height=540", "/capture/profile?height=360"}},
+  {"Bitrate", 3, {"High", "Medium", "Low"}, {"8 Mbps", "4.5 Mbps", "2.5 Mbps"},
+   {"/capture/bitrate?kbps=8000", "/capture/bitrate?kbps=4500", "/capture/bitrate?kbps=2500"}},
+};
+static int chosen[4] = {0, 0, 1, 1};
+static int has_1080; /* the recorder offers it only on a PS4 Pro */
+static int locked(int which, int value) { return which == S_QUALITY && value == 0 && !has_1080; }
+static int pop_setting(int pop) { return pop == POP_VIDEO ? S_FORMAT : pop == POP_FPS ? S_FPS : pop == POP_QUALITY ? S_QUALITY : S_RATE; }
+/* The recorder applies changes one at a time, so wait while it is busy. */
+static int apply_setting(uint16_t port, int which, int value) {
+  char r[512];
+  for (int tries = 0; tries < 15; tries++) {
+    if (!http_request(port, "POST", settings[which].send[value], r, sizeof r)) return 0;
+    usleep(200000);
+  }
+  return -1;
+}
+static void load_settings(void) {
+  int fd = open("/data/orbiscast/zynex2.cfg", O_RDONLY), v[4];
+  if (fd < 0) return;
+  unsigned char b[4];
+  if (read(fd, b, 4) == 4) {
+    for (int i = 0; i < 4; i++) v[i] = b[i] - '0';
+    for (int i = 0; i < 4; i++) if (v[i] >= 0 && v[i] < settings[i].count) chosen[i] = v[i];
+  }
+  close(fd);
+}
+static void save_settings(void) {
+  int fd = open("/data/orbiscast/zynex2.cfg", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) return;
+  char b[4];
+  for (int i = 0; i < 4; i++) b[i] = (char)('0' + chosen[i]);
+  if (write(fd, b, 4) != 4) {}
+  close(fd);
+}
 typedef struct { int page, side, sel, top, pop, psel; } nav_t; /* side: focus is on the menu */
 #define C(r,g,b) xmb_rgb(r,g,b)
 #define WHITE C(242,246,255)
@@ -551,6 +593,29 @@ static void txt_r(uint32_t *fb, const xmb_fonts_t *f, int id, float x, float y, 
 static void cross(uint32_t *fb, float x, float y, float r, uint32_t c) {
   xmb_aa_seg(fb, x - r, y - r, x + r, y + r, 6, c);
   xmb_aa_seg(fb, x + r, y - r, x - r, y + r, 6, c);
+}
+enum { B_CROSS, B_CIRCLE, B_SQUARE, B_TRIANGLE };
+static void psbtn(uint32_t *fb, float x, float y, int kind) {
+  xmb_aa_disc(fb, x, y, 19, C(236,240,250));
+  if (kind == B_CROSS) {
+    xmb_aa_seg(fb, x - 8, y - 8, x + 8, y + 8, 4, C(40,90,200));
+    xmb_aa_seg(fb, x + 8, y - 8, x - 8, y + 8, 4, C(40,90,200));
+  } else if (kind == B_CIRCLE) xmb_aa_ring(fb, x, y, 10, 4, C(215,50,60));
+  else if (kind == B_SQUARE) {
+    uint32_t c = C(200,60,150);
+    xmb_aa_seg(fb, x - 8, y - 8, x + 8, y - 8, 4, c); xmb_aa_seg(fb, x + 8, y - 8, x + 8, y + 8, 4, c);
+    xmb_aa_seg(fb, x + 8, y + 8, x - 8, y + 8, 4, c); xmb_aa_seg(fb, x - 8, y + 8, x - 8, y - 8, 4, c);
+  } else {
+    uint32_t c = C(30,160,110);
+    xmb_aa_seg(fb, x, y - 10, x + 10, y + 7, 4, c); xmb_aa_seg(fb, x + 10, y + 7, x - 10, y + 7, 4, c);
+    xmb_aa_seg(fb, x - 10, y + 7, x, y - 10, 4, c);
+  }
+}
+/* A button symbol followed by its action; returns where the next one starts. */
+static float hint(uint32_t *fb, const xmb_fonts_t *f, float x, float y, int kind, const char *label) {
+  psbtn(fb, x + 19, y, kind);
+  txt(fb, f, XMB_FONT_REG_22, x + 50, y - 13, DIM, label);
+  return x + 50 + xmb_measure_text(f, XMB_FONT_REG_22, label) + 45;
 }
 static void draw_row(uint32_t *fb, const xmb_fonts_t *f, int i, float y, int on) {
   box(fb, 480, y, 1380, 90, 18, PANEL, on);
@@ -609,7 +674,7 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, const nav_t *n, const char 
     if (recording) xmb_aa_rrect(fb, 1520, 195, 160, 160, 28, RED, 0, 0);
     else xmb_aa_disc(fb, 1600, 275, 132, RED);
     char count[16]; snprintf(count, sizeof count, "%d  >", nrec);
-    const char *k[3] = {"RECORDINGS", "VIDEO", "SAVED TO"}, *v[3] = {count, "MP4", usb ? "USB  >" : "Internal  >"};
+    const char *k[3] = {"RECORDINGS", "VIDEO", "SAVED TO"}, *v[3] = {count, settings[S_FORMAT].names[chosen[S_FORMAT]], usb ? "USB  >" : "Internal  >"};
     for (int i = 0; i < 3; i++) {
       float x = 480 + i * 470;
       box(fb, x, 525, 440, 145, 24, PANEL, sel == i + 1);
@@ -624,7 +689,9 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, const nav_t *n, const char 
     char count[32]; snprintf(count, sizeof count, "%d video%s", nrec, nrec == 1 ? "" : "s");
     txt(fb, f, XMB_FONT_REG_22, 480, 160, DIM, count);
     for (int i = n->top; i < nrec && i < n->top + 7; i++) draw_row(fb, f, i, 220 + (i - n->top) * 102, sel == i);
-    txt(fb, f, XMB_FONT_REG_22, 480, 1000, DIM, "Enter: open     Square twice: delete     Back: home");
+    float hx = hint(fb, f, 480, 1010, enter_is_cross ? B_CROSS : B_CIRCLE, "Open");
+    hx = hint(fb, f, hx, 1010, B_SQUARE, "Delete (press twice)");
+    hint(fb, f, hx, 1010, enter_is_cross ? B_CIRCLE : B_CROSS, "Back");
   } else if (n->page == P_STORAGE) {
     txt(fb, f, XMB_FONT_SB_64, 480, 60, WHITE, "Storage");
     txt(fb, f, XMB_FONT_REG_22, 480, 160, DIM, "Choose where videos are saved");
@@ -635,27 +702,40 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, const nav_t *n, const char 
     txt(fb, f, XMB_FONT_SB_36, 520, 595, CYAN, where);
   } else {
     txt(fb, f, XMB_FONT_SB_64, 480, 60, WHITE, "Settings");
-    const char *k[3] = {"Video output", "Frame rate", "Recording quality"}, *v[3] = {".mp4  >", "60 FPS  >", "1280 x 720p  >"};
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
       float y = 220 + i * 130;
+      char v[40]; snprintf(v, sizeof v, "%s  >", settings[i].names[chosen[i]]);
       box(fb, 480, y, 1380, 105, 20, PANEL, sel == i);
-      txt(fb, f, XMB_FONT_SB_36, 520, y + 32, WHITE, k[i]);
-      txt_r(fb, f, XMB_FONT_SB_36, 1820, y + 32, CYAN, v[i]);
+      txt(fb, f, XMB_FONT_SB_36, 520, y + 32, WHITE, settings[i].title);
+      txt_r(fb, f, XMB_FONT_SB_36, 1820, y + 32, CYAN, v);
     }
   }
   if (msg[0]) txt(fb, f, XMB_FONT_SB_24, 480, 1045, CYAN, msg);
   if (n->pop) {
     for (int i = 0; i < OC_VIDEO_WIDTH * OC_VIDEO_HEIGHT; i++) fb[i] = 0xff000000u | ((fb[i] >> 2) & 0x3f3f3f);
     int two = n->pop == POP_SAVE;
-    float h = two ? 450 : 330, y = 540 - h / 2;
+    const setting_t *o = two ? NULL : &settings[pop_setting(n->pop)];
+    int rows = two ? 2 : o->count;
+    float h = 210 + rows * 120, y = 540 - h / 2;
     box(fb, 610, y, 700, h, 32, C(26,31,61), 0);
-    const char *title = two ? "Save to" : n->pop == POP_VIDEO ? "Video output" : n->pop == POP_FPS ? "Frame rate" : "Recording quality";
-    txt(fb, f, XMB_FONT_SB_40, 660, y + 40, WHITE, title);
+    txt(fb, f, XMB_FONT_SB_40, 660, y + 40, WHITE, two ? "Save to" : o->title);
     if (two) {
       option(fb, f, 660, y + 125, 600, "Internal", "/data/pbs/recordings", n->psel == 0, !usb);
       option(fb, f, 660, y + 245, 600, "USB", usb_path, n->psel == 1, usb);
-    } else option(fb, f, 660, y + 125, 600, n->pop == POP_VIDEO ? ".mp4" : n->pop == POP_FPS ? "60 FPS" : "1280 x 720p", NULL, 1, 1);
-    text_c(fb, f, XMB_FONT_REG_22, 960, y + h - 55, DIM, "Enter: select     Back: close");
+    } else for (int i = 0; i < rows; i++)
+    {
+      int w = pop_setting(n->pop);
+      const char *note = w == S_QUALITY && i == 0 && has_1080 ? NULL : o->notes[i];
+      option(fb, f, 660, y + 125 + i * 120, 600, o->names[i], note, n->psel == i, chosen[w] == i);
+      if (locked(w, i))
+        for (int py = (int)y + 129 + i * 120; py < (int)y + 221 + i * 120; py++)
+          for (int px = 668; px < 1252; px++) {
+            uint32_t *q = &fb[py * OC_VIDEO_WIDTH + px];
+            *q = 0xff000000u | (((*q >> 1) & 0x7f7f7f) + 0x0a0d18);
+          }
+    }
+    float hx = hint(fb, f, 810, y + h - 45, enter_is_cross ? B_CROSS : B_CIRCLE, "Select");
+    hint(fb, f, hx, y + h - 45, enter_is_cross ? B_CIRCLE : B_CROSS, "Close");
   }
 }
 
@@ -752,9 +832,18 @@ int main(void) {
   uint32_t ok = enter_cross ? ORBIS_PAD_BUTTON_CROSS : ORBIS_PAD_BUTTON_CIRCLE;
   uint32_t back = enter_cross ? ORBIS_PAD_BUTTON_CIRCLE : ORBIS_PAD_BUTTON_CROSS;
   uint16_t port = (uint16_t)daemon_port;
-  { char r[256]; /* the settings screen lists 720p at 60 FPS, so capture that */
-    http_request(port, "POST", "/capture/profile?height=720", r, sizeof r);
-    http_request(port, "POST", "/capture/fps?fps=60", r, sizeof r); }
+  load_settings();
+  { static char cfg[4096];
+    for (int tries = 0; tries < 10 && !has_1080; tries++) {
+      if (!http_request(port, "GET", "/config.json", cfg, sizeof cfg)) {
+        char *list = strstr(cfg, "\"resolutions\":["), *end = list ? strchr(list, ']') : NULL, *hit = list ? strstr(list, "1080") : NULL;
+        if (end) { has_1080 = hit && hit < end; break; }
+      }
+      usleep(200000);
+    }
+    if (locked(S_QUALITY, chosen[S_QUALITY])) chosen[S_QUALITY] = 1;
+  }
+  for (int i = 0; i < 4; i++) apply_setting(port, i, chosen[i]);
   nav_t n = {P_HOME, 0, 0, 0, POP_NONE, 0};
   int armed = -1, was_err = 0;
   uint32_t prev = 0; uint64_t next_poll = 0, msg_until = 0; char msg[128] = "";
@@ -774,15 +863,22 @@ int main(void) {
       if (p) dirty = 1;
       if (up || down || left || right) armed = -1;
       if (n.pop) {
-        if (n.pop == POP_SAVE && (up || down)) n.psel = down;
+        int rows = n.pop == POP_SAVE ? 2 : settings[pop_setting(n.pop)].count;
+        if (up && n.psel > 0) n.psel--;
+        if (down && n.psel + 1 < rows) n.psel++;
         if (p & back) n.pop = POP_NONE;
         else if (p & ok) {
-          if (n.pop == POP_SAVE) {
-            if (recording) SAY("Stop recording first.");
-            else { if (n.psel) go_usb(port, msg, sizeof msg); else go_internal(port, msg, sizeof msg); msg_until = now + 5000; }
+          if (recording) SAY("Stop recording first.");
+          else if (n.pop == POP_SAVE) { if (n.psel) go_usb(port, msg, sizeof msg); else go_internal(port, msg, sizeof msg); msg_until = now + 5000; }
+          else {
+            int w = pop_setting(n.pop);
+            if (locked(w, n.psel)) { SAY("1080p needs a PS4 Pro."); goto keys_done; }
+            if (apply_setting(port, w, n.psel)) SAY("Couldn't change %s.", settings[w].title);
+            else { chosen[w] = n.psel; save_settings(); SAY("%s: %s", settings[w].title, settings[w].names[n.psel]); }
           }
           n.pop = POP_NONE; next_poll = now;
         }
+      keys_done:;
       } else if (n.side) {
         int at = n.page == P_STORAGE ? 1 : n.page == P_SETTINGS ? 2 : 0;
         if (up && at > 0) at--;
@@ -791,7 +887,7 @@ int main(void) {
         if (right || (p & ok)) { n.side = 0; n.sel = 0; }
         if (p & back) break;
       } else {
-        int items = n.page == P_HOME ? 4 + (nrec < 3 ? nrec : 3) : n.page == P_RECS ? nrec : n.page == P_STORAGE ? 2 : 3;
+        int items = n.page == P_HOME ? 4 + (nrec < 3 ? nrec : 3) : n.page == P_RECS ? nrec : n.page == P_STORAGE ? 2 : 4;
         if (n.page == P_HOME) {
           int card = n.sel >= 1 && n.sel <= 3;
           if (down) n.sel = n.sel == 0 ? 1 : card ? (items > 4 ? 4 : n.sel) : (n.sel + 1 < items ? n.sel + 1 : n.sel);
@@ -813,12 +909,12 @@ int main(void) {
               else SAY(recording ? "Saved." : "Recording. Press PS to leave the app.");
               next_poll = now + 300;
             } else if (n.sel == 1) { n.page = P_RECS; n.sel = n.top = 0; }
-            else { n.pop = n.sel == 3 ? POP_SAVE : POP_VIDEO; n.psel = !strncmp(where, "/mnt/usb", 8); }
-          } else if (n.page == P_RECS) { if (nrec) n.pop = POP_VIDEO; }
+            else { n.pop = n.sel == 3 ? POP_SAVE : POP_VIDEO; n.psel = n.sel == 3 ? !strncmp(where, "/mnt/usb", 8) : chosen[S_FORMAT]; }
+          } else if (n.page == P_RECS) { if (nrec) { n.pop = POP_VIDEO; n.psel = chosen[S_FORMAT]; } }
           else if (n.page == P_STORAGE) {
             if (recording) SAY("Stop recording first.");
             else { if (n.sel) go_usb(port, msg, sizeof msg); else go_internal(port, msg, sizeof msg); msg_until = now + 5000; next_poll = now; }
-          } else n.pop = n.sel == 0 ? POP_VIDEO : n.sel == 1 ? POP_FPS : POP_QUALITY;
+          } else { n.pop = n.sel == 0 ? POP_VIDEO : n.sel == 1 ? POP_FPS : n.sel == 2 ? POP_QUALITY : POP_RATE; n.psel = chosen[pop_setting(n.pop)]; }
         }
         if ((p & ORBIS_PAD_BUTTON_SQUARE) && n.page == P_RECS && n.sel < nrec) {
           if (armed != n.sel) { armed = n.sel; SAY("Press Square again to delete."); }

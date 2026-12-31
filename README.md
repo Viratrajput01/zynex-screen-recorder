@@ -5,7 +5,7 @@
 ![Zynex interface](screenshot.jpg)
 
 ## Features
-- **Up to 1080p recording** at 60 FPS (depending on your console)
+- **Recording at 60 FPS:** up to 1080p on PS4 Pro and 720p on PS4
 - One-button recording to MP4 or MOV with sound (raw H.264 is video only)
 - Choose recording quality and bitrate (High, Medium, Low)
 - Records all sound: games, system apps and home screen
@@ -19,6 +19,8 @@
 ![Storage: internal or USB](images/screens/storage.jpg)
 
 ![Video output options](images/screens/formats.jpg)
+
+![Recording quality options](images/screens/quality.jpg)
 
 ![Bitrate options](images/screens/bitrate.jpg)
 

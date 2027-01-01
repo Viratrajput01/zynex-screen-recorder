@@ -455,6 +455,7 @@ static char where[256];
 static char why[64];
 static int sound, system_sound;
 static int recording; static unsigned long long rec_secs; static int rec_err;
+static unsigned long long rec_bytes;
 
 static int newest(const void *a, const void *b) { return strcmp(((const rec_t *)b)->name, ((const rec_t *)a)->name); }
 static void refresh(uint16_t port) {
@@ -462,6 +463,7 @@ static void refresh(uint16_t port) {
   if (!http_request(port, "GET", "/status.json", buf, sizeof buf)) {
     recording = json_get_bool(buf, "recording", 0);
     rec_secs = json_get_u64(buf, "recording_seconds", 0);
+    rec_bytes = json_get_u64(buf, "recording_bytes", 0);
     rec_err = json_get_bool(buf, "recording_error", 0);
     json_get_str(buf, "why", why, sizeof why);
     sound = json_get_bool(buf, "sound", 0);
@@ -540,10 +542,10 @@ static const setting_t settings[4] = {
   {"Frame rate", 1, {"60 FPS"}, {NULL}, {"/capture/fps?fps=60"}},
   {"Recording quality", 4, {"1920 x 1080p", "1280 x 720p", "960 x 540p", "640 x 360p"}, {"PS4 Pro only"},
    {"/capture/profile?height=1080", "/capture/profile?height=720", "/capture/profile?height=540", "/capture/profile?height=360"}},
-  {"Bitrate", 3, {"High", "Medium", "Low"}, {"8 Mbps", "4.5 Mbps", "2.5 Mbps"},
-   {"/capture/bitrate?kbps=8000", "/capture/bitrate?kbps=4500", "/capture/bitrate?kbps=2500"}},
+  {"Bitrate", 3, {"High", "Medium", "Low"}, {"15 Mbps, about 110 MB a minute", "8 Mbps, about 60 MB a minute", "4.5 Mbps, about 35 MB a minute"},
+   {"/capture/bitrate?kbps=15000", "/capture/bitrate?kbps=8000", "/capture/bitrate?kbps=4500"}},
 };
-static int chosen[4] = {0, 0, 1, 1};
+static int chosen[4] = {0, 0, 1, 0};
 static int has_1080; /* the recorder offers it only on a PS4 Pro */
 static int locked(int which, int value) { return which == S_QUALITY && value == 0 && !has_1080; }
 static int pop_setting(int pop) { return pop == POP_VIDEO ? S_FORMAT : pop == POP_FPS ? S_FPS : pop == POP_QUALITY ? S_QUALITY : S_RATE; }
@@ -557,7 +559,7 @@ static int apply_setting(uint16_t port, int which, int value) {
   return -1;
 }
 static void load_settings(void) {
-  int fd = open("/data/orbiscast/zynex2.cfg", O_RDONLY), v[4];
+  int fd = open("/data/orbiscast/zynex3.cfg", O_RDONLY), v[4];
   if (fd < 0) return;
   unsigned char b[4];
   if (read(fd, b, 4) == 4) {
@@ -567,7 +569,7 @@ static void load_settings(void) {
   close(fd);
 }
 static void save_settings(void) {
-  int fd = open("/data/orbiscast/zynex2.cfg", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  int fd = open("/data/orbiscast/zynex3.cfg", O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (fd < 0) return;
   char b[4];
   for (int i = 0; i < 4; i++) b[i] = (char)('0' + chosen[i]);
@@ -666,6 +668,16 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, const nav_t *n, const char 
     if (recording) snprintf(line, sizeof line, "%02llu:%02llu:%02llu   %s", rec_secs / 3600, rec_secs / 60 % 60, rec_secs % 60,
                             system_sound ? "System sound: on" : sound ? "Game sound: on" : "No sound yet");
     txt(fb, f, XMB_FONT_SB_28, 560, 215, DIM, line);
+    if (recording && rec_secs > 2) {
+      static unsigned long long last_bytes, last_secs; static double now_rate;
+      if (rec_secs < last_secs) last_secs = last_bytes = 0;
+      if (rec_secs >= last_secs + 3) {
+        now_rate = (rec_bytes - last_bytes) * 8.0 / (rec_secs - last_secs) / 1e6;
+        last_secs = rec_secs; last_bytes = rec_bytes;
+      }
+      char rate[64]; snprintf(rate, sizeof rate, "Video rate: %.1f Mbps now, %.1f average", now_rate, rec_bytes * 8.0 / rec_secs / 1e6);
+      txt(fb, f, XMB_FONT_SB_28, 560, 265, CYAN, rate);
+    }
     box(fb, 560, 340, 540, 110, 55, RED, sel == 0);
     cross(fb, enter_is_cross ? 630 : -100, 395, 14, WHITE);
     if (!enter_is_cross) xmb_aa_ring(fb, 630, 395, 17, 6, WHITE);

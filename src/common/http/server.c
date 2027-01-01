@@ -41,6 +41,7 @@ static void ps4_http_trace(const char *text) {
 #define AUDIO_MAX 0x10000u
 #include "common/http/recording_storage.h"
 #include "common/http/mp4_writer.h"
+#include "common/http/rec_queue.h"
 #include "stream_target.h"
 #include "capture_quality.h"
 #include "rtmp/rtmp_bridge.h"
@@ -472,6 +473,8 @@ static void close_recording(void) {
   __atomic_store_n(&recording_on, 0, __ATOMIC_RELAXED);
   if (!live.rec) return;
   sound_marker(0);
+  rq_drain(); /* everything queued reaches the file before it is closed */
+  if (rq_failed(1)) live.rec_error = 1;
   if (rec_format != 2 && mp4_finish(&live.mp4, live.rec_width, live.rec_height, live.sps, live.sps_len,
                  live.pps, live.pps_len)) { live.rec_error=1; set_why("No video was captured"); }
   if (fclose(live.rec)) live.rec_error=1;
@@ -513,7 +516,9 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
     live.rec_headers_pending = 0;
     live.rec_frames = live.rec_bytes = 0;
     live.rec_started = milliseconds();
+    rq_failed(1);
     rec_format = out_format;
+    if (live.rec) (void)setvbuf(live.rec, NULL, _IOFBF, 1u << 20);
     memset(&live.mp4, 0, sizeof live.mp4);
     if (live.rec && (rec_format == 2 || !mp4_open(&live.mp4, live.rec, rec_format == 1))) { sound_marker(1); __atomic_store_n(&recording_on, 1, __ATOMIC_RELAXED); }
     else {
@@ -526,16 +531,19 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
   /* After an encoder restart, wait for the next IDR before appending. */
   if (live.rec && live.rec_headers_pending && frame->key) live.rec_headers_pending = 0;
   if (live.rec && !live.rec_headers_pending) {
-    int failed;
+    int behind;
     if (rec_format == 2) { /* raw stream: SPS and PPS before each key frame */
-      static const uint8_t sc[4] = {0, 0, 0, 1};
-      failed = (frame->key && live.sps_len && live.pps_len &&
-                (fwrite(sc, 1, 4, live.rec) != 4 || fwrite(live.sps, 1, live.sps_len, live.rec) != live.sps_len ||
-                 fwrite(sc, 1, 4, live.rec) != 4 || fwrite(live.pps, 1, live.pps_len, live.rec) != live.pps_len)) ||
-               fwrite(data, 1, length, live.rec) != length;
-    } else failed = mp4_video(&live.mp4, data, length, pts, frame->key, live.rec_fps);
-    if (failed || fflush(live.rec)) {
+      unsigned char head[sizeof live.sps + sizeof live.pps + 8]; size_t n = 0;
+      if (frame->key && live.sps_len && live.pps_len) {
+        memcpy(head, "\0\0\0\1", 4); n = 4; memcpy(head + n, live.sps, live.sps_len); n += live.sps_len;
+        memcpy(head + n, "\0\0\0\1", 4); n += 4; memcpy(head + n, live.pps, live.pps_len); n += live.pps_len;
+      }
+      behind = rq_push(&live.mp4, RQ_RAW, head, n, data, length, pts, frame->key, live.rec_fps, 0);
+    } else behind = rq_push(&live.mp4, RQ_VIDEO, NULL, 0, data, length, pts, frame->key, live.rec_fps, 0);
+    if (rq_failed(0)) {
       set_why("Could not write video"); close_recording(); live.rec_error = 1;
+    } else if (behind) {
+      live.rec_headers_pending = 1; live.key_request = 1; /* resume cleanly at a key frame */
     } else { live.rec_frames++; live.rec_bytes += length; }
   }
   ps4_rtmp_bridge_feed_video(data, length, pts, frame->key);
@@ -545,9 +553,9 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
 }
 void pbs_record_aac(const void *data, size_t length) {
   pthread_mutex_lock(&live.lock);
-  if (live.rec && mp4_audio(&live.mp4, data, length, milliseconds() - live.rec_started)) {
-    close_recording(); live.rec_error = 1;
-  }
+  /* a missed sound frame is covered by the gap handling in the writer */
+  if (live.rec && rec_format != 2)
+    (void)rq_push(&live.mp4, RQ_AUDIO, NULL, 0, data, length, 0, 0, 0, milliseconds() - live.rec_started);
   pthread_mutex_unlock(&live.lock);
 }
 void pbs_audio_configure(const char *codec, int channels, int rate) {

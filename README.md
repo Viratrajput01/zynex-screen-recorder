@@ -24,6 +24,9 @@
 
 ![Bitrate options](images/screens/bitrate.jpg)
 
+## "Gameplay recording paused" message
+You may see this PS4 notification on the home screen, in system apps or in games. It refers to the PS4’s own recorder, **not Zynex**. On our test console Zynex keeps recording normally, so you can ignore it. The timer and file size in Zynex show that it is still recording.
+
 ## Requirements
 - A PS4 with GoldHEN running (tested on firmware 13.02 with GoldHEN v2.4b18.14).
 - A way to install .pkg files, such as GoldHEN's Package Installer.

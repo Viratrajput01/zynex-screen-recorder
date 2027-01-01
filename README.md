@@ -43,7 +43,7 @@ See `scripts/build-zynex.sh`.
 Zynex Screen Recorder is made by **ZYNEX** ([@tech_zynex](https://youtube.com/@tech_zynex) on YouTube): the new interface, MP4 recording with all system sound, and USB saving.
 
 📺 **Please subscribe to [my YouTube channel](https://youtube.com/@tech_zynex?sub_confirmation=1)** for more PS4 homebrew!
-brewology forum: v1rattt
+
 
 ## Support me
 ☕ [Support me on Ko-fi](https://ko-fi.com/tech_zynex)

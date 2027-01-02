@@ -5,6 +5,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+/* Index memory comes straight from the kernel: the small process heap runs
+ * out a few minutes into a recording. */
+static void *zx_alloc(size_t n) {
+  void *p = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  return p == MAP_FAILED ? NULL : p;
+}
+static void zx_free(void *p, size_t n) { if (p) munmap(p, n); }
+static void *zx_grow(void *old, size_t old_n, size_t n) {
+  void *p = zx_alloc(n);
+  if (p && old) { memcpy(p, old, old_n); munmap(old, old_n); }
+  return p;
+}
 
 typedef struct { uint64_t off; uint32_t size, dur; uint8_t key; } mp4_sample;
 typedef struct { mp4_sample *s; size_t n, cap; uint64_t total; } mp4_track;
@@ -16,8 +29,8 @@ typedef struct { uint8_t *d; size_t n, cap; int error; } mp4_buf;
 static void mp4_put(mp4_buf *b, const void *p, size_t n) {
   if (b->error) return;
   if (b->n + n > b->cap) {
-    size_t cap = (b->n + n) * 2 + 4096;
-    uint8_t *d = realloc(b->d, cap);
+    size_t cap = (b->n + n) * 2 + 65536;
+    uint8_t *d = zx_grow(b->d, b->cap, cap);
     if (!d) { b->error = 1; return; }
     b->d = d; b->cap = cap;
   }
@@ -56,7 +69,7 @@ static int mp4_open(mp4_writer *w, FILE *f, int mov) {
 static mp4_sample *mp4_add(mp4_track *t) {
   if (t->n == t->cap) {
     size_t cap = t->cap ? t->cap * 2 : 4096;
-    mp4_sample *s = realloc(t->s, cap * sizeof *s);
+    mp4_sample *s = zx_grow(t->s, t->cap * sizeof *s, cap * sizeof *s);
     if (!s) return NULL;
     t->s = s; t->cap = cap;
   }
@@ -190,7 +203,7 @@ static int mp4_finish(mp4_writer *w, int width, int height,
     bad = b.error || fseeko(w->f, (off_t)w->pos, SEEK_SET) || fwrite(b.d, 1, b.n, w->f) != b.n ||
           fseeko(w->f, 40, SEEK_SET) || fwrite(size, 1, 8, w->f) != 8;
   }
-  free(b.d); free(w->v.s); free(w->a.s);
+  zx_free(b.d, b.cap); zx_free(w->v.s, w->v.cap * sizeof *w->v.s); zx_free(w->a.s, w->a.cap * sizeof *w->a.s);
   memset(&w->v, 0, sizeof w->v); memset(&w->a, 0, sizeof w->a);
   return bad || w->error;
 }

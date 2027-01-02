@@ -1,6 +1,7 @@
 /* Saves frames on their own thread, so a slow disk never stalls video capture. */
 #ifndef ZYNEX_REC_QUEUE_H
 #define ZYNEX_REC_QUEUE_H
+#include <errno.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,8 +13,8 @@ typedef struct rq_item {
 enum { RQ_VIDEO, RQ_AUDIO, RQ_RAW };
 static struct {
   pthread_mutex_t lock; pthread_cond_t more, idle;
-  rq_item *head, *tail; size_t bytes; int busy, failed, started;
-} rq = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER, NULL, NULL, 0, 0, 0, 0};
+  rq_item *head, *tail; size_t bytes; int busy, failed, started, err;
+} rq = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER, NULL, NULL, 0, 0, 0, 0, 0};
 
 static void *rq_run(void *arg) {
   (void)arg;
@@ -24,12 +25,13 @@ static void *rq_run(void *arg) {
     rq.busy = 1;
     pthread_mutex_unlock(&rq.lock);
     int bad;
+    errno = 0;
     if (it->kind == RQ_VIDEO) bad = mp4_video(it->w, it->data, it->len, it->pts, it->key, it->fps);
     else if (it->kind == RQ_AUDIO) bad = mp4_audio(it->w, it->data, it->len, it->at_ms);
     else bad = fwrite(it->data, 1, it->len, it->w->f) != it->len;
     pthread_mutex_lock(&rq.lock);
-    rq.bytes -= it->len; rq.busy = 0; if (bad) rq.failed = 1;
-    free(it);
+    rq.bytes -= it->len; rq.busy = 0; if (bad && !rq.failed) { rq.failed = 1; rq.err = errno; }
+    zx_free(it, sizeof *it + it->len);
     if (!rq.head) pthread_cond_broadcast(&rq.idle);
   }
   return NULL;
@@ -39,7 +41,7 @@ static void *rq_run(void *arg) {
 static int rq_push(mp4_writer *w, int kind, const void *head, size_t head_len, const void *p, size_t len,
                    uint32_t pts, int key, int fps, uint64_t at_ms) {
   size_t total = head_len + len;
-  rq_item *it = malloc(sizeof *it + total);
+  rq_item *it = zx_alloc(sizeof *it + total);
   if (!it) return 1;
   *it = (rq_item){NULL, w, kind, key, fps, pts, at_ms, total};
   if (head_len) memcpy(it->data, head, head_len);
@@ -49,7 +51,7 @@ static int rq_push(mp4_writer *w, int kind, const void *head, size_t head_len, c
     pthread_t t;
     if (!pthread_create(&t, NULL, rq_run, NULL)) { pthread_detach(t); rq.started = 1; }
   }
-  if (!rq.started || rq.bytes + total > RQ_LIMIT) { pthread_mutex_unlock(&rq.lock); free(it); return 1; }
+  if (!rq.started || rq.bytes + total > RQ_LIMIT) { pthread_mutex_unlock(&rq.lock); zx_free(it, sizeof *it + total); return 1; }
   if (rq.tail) rq.tail->next = it; else rq.head = it;
   rq.tail = it; rq.bytes += total;
   pthread_cond_signal(&rq.more);

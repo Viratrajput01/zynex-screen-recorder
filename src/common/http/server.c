@@ -541,7 +541,7 @@ int pbs_h264_publish(const void *data, size_t length, uint32_t pts) {
       behind = rq_push(&live.mp4, RQ_RAW, head, n, data, length, pts, frame->key, live.rec_fps, 0);
     } else behind = rq_push(&live.mp4, RQ_VIDEO, NULL, 0, data, length, pts, frame->key, live.rec_fps, 0);
     if (rq_failed(0)) {
-      set_why("Could not write video"); close_recording(); live.rec_error = 1;
+      errno = rq.err; set_why("Could not write video"); close_recording(); live.rec_error = 1;
     } else if (behind) {
       live.rec_headers_pending = 1; live.key_request = 1; /* resume cleanly at a key frame */
     } else { live.rec_frames++; live.rec_bytes += length; }

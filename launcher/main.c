@@ -678,6 +678,10 @@ static void draw(uint32_t *fb, const xmb_fonts_t *f, const nav_t *n, const char 
       char rate[64]; snprintf(rate, sizeof rate, "Video rate: %.1f Mbps now, %.1f average", now_rate, rec_bytes * 8.0 / rec_secs / 1e6);
       txt(fb, f, XMB_FONT_SB_28, 560, 265, CYAN, rate);
     }
+    if (!recording && rec_err && why[0]) {
+      char stopped[96]; snprintf(stopped, sizeof stopped, "Last recording stopped: %s", why);
+      txt(fb, f, XMB_FONT_SB_24, 560, 285, RED, stopped);
+    }
     box(fb, 560, 340, 540, 110, 55, RED, sel == 0);
     cross(fb, enter_is_cross ? 630 : -100, 395, 14, WHITE);
     if (!enter_is_cross) xmb_aa_ring(fb, 630, 395, 17, 6, WHITE);
